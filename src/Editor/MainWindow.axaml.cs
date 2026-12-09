@@ -304,6 +304,7 @@ public partial class MainWindow : Window
         r["UiGapRightBottom"] = new Thickness(g, 0, 0, g);
         r["UiDividerHeight"] = 20 * button; // toolbar dividers, sized to the button row
         r["UiSwatchInfoHeight"] = 40 * font; // two lines, reserved so the first swatch pick does not resize the grid
+        r["UiPanelHeaderMinHeight"] = Math.Max(22, 20 * font); // a panel header is its 22px toggle row at 100%, or one label line (the per-line figure above) once the font outgrows it; collapsing hides the label, so the floor holds the row at its expanded height
         double separatorTrackWidth = Settings.Checked(nameof(Settings.AppearanceSection.PanelSeparatorWidth), separatorWidth ?? _settings.Appearance.PanelSeparatorWidth,
             Settings.DefaultPanelSeparatorWidth, v => v >= 1 && v <= Settings.DefaultPanelSeparatorWidthMax);
         double contentInset = Settings.Checked(nameof(Settings.AppearanceSection.PanelContentInset), panelContentInset ?? _settings.Appearance.PanelContentInset,

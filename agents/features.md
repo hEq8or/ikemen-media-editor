@@ -162,6 +162,10 @@ and constraints that are easy to miss when reading one code path in isolation.
   panels floating at exit are saved (settings `FloatingPanels`, by body name) and reopen
   unactivated with their tab. A saved spot touching no monitor falls back to the docked one.
   Reset Panel Sizes docks the current tab's panels and forgets them.
+- **Panel header height**: a side panel's header row keeps its expanded height when the panel
+  collapses (`UiPanelHeaderMinHeight`, rescaled with the font in `ApplyUiScale`). Collapsing
+  hides the label, which at a large Font scale is the tallest thing in the row; without the
+  floor the row shrank to the 22px toggle and the centered toggle jumped up.
 - **Paint tool panels**: each tool's options sit under the tools and show only while it is
   active. Brush for Pencil and Eraser; Rectangle/Lasso on one row, Polygon/Magic Wand on the next,
   and Copy/Paste for Select; colors plus a synced Brush box for Replace; Fill and Eyedropper

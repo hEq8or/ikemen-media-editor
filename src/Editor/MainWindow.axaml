@@ -281,7 +281,7 @@
                true), so only the header leaked; clipping the panel stops both. -->
           <Border Grid.Column="0" Background="{DynamicResource ThemePanelBg}" Padding="{DynamicResource PanelContentPadding}" ClipToBounds="True">
             <Grid RowDefinitions="Auto,*">
-              <Grid Grid.Row="0" ColumnDefinitions="*,Auto,Auto" Margin="0,0,0,4">
+              <Grid Grid.Row="0" ColumnDefinitions="*,Auto,Auto" Margin="0,0,0,4" MinHeight="{DynamicResource UiPanelHeaderMinHeight}">
                 <TextBlock x:Name="SpriteListLabel" Text="Sprite List" Foreground="{DynamicResource ThemeMutedText}" VerticalAlignment="Center" />
                 <Button Grid.Column="1" x:Name="SpriteListFloat" HorizontalContentAlignment="Center" VerticalContentAlignment="Center" Content="&#10697;" Width="22" Height="22" Padding="0" Margin="0,0,4,0"
                         Click="OnFloatPanel" ToolTip.Tip="Float panel" />
@@ -529,7 +529,7 @@
             <GridSplitter x:Name="PaintPanelSplitter" Grid.Column="1" Width="{DynamicResource PanelSeparatorWidth}" Background="Transparent" BorderBrush="Transparent" BorderThickness="0" ResizeDirection="Columns" />
             <Border Grid.Column="2" x:Name="PaintPanelHost" Background="{DynamicResource ThemePanelBg}" Padding="{DynamicResource PanelContentPadding}">
               <Grid RowDefinitions="Auto,*">
-                <Grid Grid.Row="0" ColumnDefinitions="Auto,Auto,*" Margin="0,0,0,4">
+                <Grid Grid.Row="0" ColumnDefinitions="Auto,Auto,*" Margin="0,0,0,4" MinHeight="{DynamicResource UiPanelHeaderMinHeight}">
                   <Button x:Name="PaintPanelToggle" HorizontalContentAlignment="Center" VerticalContentAlignment="Center" Content="&#9654;" Width="22" Height="22" Padding="0"
                           Click="OnTogglePaintPanel" ToolTip.Tip="Collapse panel" />
                   <Button Grid.Column="1" x:Name="PaintPanelFloat" HorizontalContentAlignment="Center" VerticalContentAlignment="Center" Content="&#10697;" Width="22" Height="22" Padding="0" Margin="4,0,0,0"
@@ -684,7 +684,7 @@
 
           <Border Grid.Column="4" Background="{DynamicResource ThemePanelBg}" Padding="{DynamicResource PanelContentPadding}">
             <Grid RowDefinitions="Auto,*">
-              <Grid Grid.Row="0" ColumnDefinitions="Auto,Auto,*" Margin="0,0,0,4">
+              <Grid Grid.Row="0" ColumnDefinitions="Auto,Auto,*" Margin="0,0,0,4" MinHeight="{DynamicResource UiPanelHeaderMinHeight}">
                 <Button x:Name="SpritePaletteToggle" HorizontalContentAlignment="Center" VerticalContentAlignment="Center" Content="&#9654;" Width="22" Height="22" Padding="0"
                         Click="OnToggleSpritePalettePanel" ToolTip.Tip="Collapse panel" />
                 <Button Grid.Column="1" x:Name="SpritePaletteFloat" HorizontalContentAlignment="Center" VerticalContentAlignment="Center" Content="&#10697;" Width="22" Height="22" Padding="0" Margin="4,0,0,0"
@@ -805,7 +805,7 @@
 
           <Border Grid.Column="0" Background="{DynamicResource ThemePanelBg}" Padding="{DynamicResource PanelContentPadding}" ClipToBounds="True">
             <Grid RowDefinitions="Auto,*">
-              <Grid Grid.Row="0" ColumnDefinitions="*,Auto,Auto" Margin="0,0,0,4">
+              <Grid Grid.Row="0" ColumnDefinitions="*,Auto,Auto" Margin="0,0,0,4" MinHeight="{DynamicResource UiPanelHeaderMinHeight}">
                 <TextBlock x:Name="PaletteListLabel" Text="Palette List" Foreground="{DynamicResource ThemeMutedText}" VerticalAlignment="Center" />
                 <Button Grid.Column="1" x:Name="PaletteListFloat" HorizontalContentAlignment="Center" VerticalContentAlignment="Center" Content="&#10697;" Width="22" Height="22" Padding="0" Margin="0,0,4,0"
                         Click="OnFloatPanel" ToolTip.Tip="Float panel" />
@@ -1151,7 +1151,7 @@
           <!-- Right: just the sprite preview now — the color editor moved beside the swatches. -->
           <Border Grid.Column="4" Background="{DynamicResource ThemePanelBg}" Padding="{DynamicResource PanelContentPadding}">
             <Grid RowDefinitions="Auto,*">
-              <Grid Grid.Row="0" ColumnDefinitions="Auto,Auto,*,Auto" Margin="0,0,0,4">
+              <Grid Grid.Row="0" ColumnDefinitions="Auto,Auto,*,Auto" Margin="0,0,0,4" MinHeight="{DynamicResource UiPanelHeaderMinHeight}">
                 <Button x:Name="PaletteRightToggle" HorizontalContentAlignment="Center" VerticalContentAlignment="Center" Content="&#9654;" Width="22" Height="22" Padding="0"
                         Click="OnTogglePaletteRightPanel" ToolTip.Tip="Collapse panel" />
                 <Button Grid.Column="1" x:Name="PaletteRightFloat" HorizontalContentAlignment="Center" VerticalContentAlignment="Center" Content="&#10697;" Width="22" Height="22" Padding="0" Margin="4,0,0,0"
@@ -1225,7 +1225,7 @@
 
           <Border Grid.Column="0" Grid.Row="0" Grid.RowSpan="3" Background="{DynamicResource ThemePanelBg}" Padding="{DynamicResource PanelContentPadding}">
             <Grid RowDefinitions="Auto,*">
-              <Grid Grid.Row="0" ColumnDefinitions="*,Auto,Auto" Margin="0,0,0,4">
+              <Grid Grid.Row="0" ColumnDefinitions="*,Auto,Auto" Margin="0,0,0,4" MinHeight="{DynamicResource UiPanelHeaderMinHeight}">
                 <TextBlock x:Name="ActionListLabel" Text="Action List" Foreground="{DynamicResource ThemeMutedText}" VerticalAlignment="Center" />
                 <Button Grid.Column="1" x:Name="ActionListFloat" HorizontalContentAlignment="Center" VerticalContentAlignment="Center" Content="&#10697;" Width="22" Height="22" Padding="0" Margin="0,0,4,0"
                         Click="OnFloatPanel" ToolTip.Tip="Float panel" />
@@ -1403,7 +1403,7 @@
 
           <Border Grid.Column="4" Grid.Row="0" Grid.RowSpan="3" Background="{DynamicResource ThemePanelBg}" Padding="{DynamicResource PanelContentPadding}">
             <Grid RowDefinitions="Auto,*">
-              <Grid Grid.Row="0" ColumnDefinitions="Auto,Auto,*" Margin="0,0,0,4">
+              <Grid Grid.Row="0" ColumnDefinitions="Auto,Auto,*" Margin="0,0,0,4" MinHeight="{DynamicResource UiPanelHeaderMinHeight}">
                 <Button x:Name="FramePanelToggle" HorizontalContentAlignment="Center" VerticalContentAlignment="Center" Content="&#9654;" Width="22" Height="22" Padding="0"
                         Click="OnToggleFramePanel" ToolTip.Tip="Collapse panel" />
                 <Button Grid.Column="1" x:Name="FramePanelFloat" HorizontalContentAlignment="Center" VerticalContentAlignment="Center" Content="&#10697;" Width="22" Height="22" Padding="0" Margin="4,0,0,0"
@@ -1804,7 +1804,7 @@
 
           <Border Grid.Column="0" Background="{DynamicResource ThemePanelBg}" Padding="{DynamicResource PanelContentPadding}" ClipToBounds="True">
             <Grid RowDefinitions="Auto,*">
-              <Grid Grid.Row="0" ColumnDefinitions="*,Auto,Auto" Margin="0,0,0,4">
+              <Grid Grid.Row="0" ColumnDefinitions="*,Auto,Auto" Margin="0,0,0,4" MinHeight="{DynamicResource UiPanelHeaderMinHeight}">
                 <TextBlock x:Name="SoundListLabel" Text="Sound List" Foreground="{DynamicResource ThemeMutedText}" VerticalAlignment="Center" />
                 <Button Grid.Column="1" x:Name="SoundListFloat" HorizontalContentAlignment="Center" VerticalContentAlignment="Center" Content="&#10697;" Width="22" Height="22" Padding="0" Margin="0,0,4,0"
                         Click="OnFloatPanel" ToolTip.Tip="Float panel" />

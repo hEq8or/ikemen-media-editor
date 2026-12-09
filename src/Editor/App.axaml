@@ -162,6 +162,10 @@
     <x:Double x:Key="UiFont14">14</x:Double>
     <x:Double x:Key="UiFont16">16</x:Double>
     <x:Double x:Key="UiFont20">20</x:Double>
+    <!-- Side panel header minimum height at 100%; MainWindow.ApplyUiScale rescales it with the font.
+         Keeps the header row (and its centered collapse toggle) at the expanded height when a
+         panel collapses and hides its label, so the toggle does not jump vertically. -->
+    <x:Double x:Key="UiPanelHeaderMinHeight">22</x:Double>
     <Thickness x:Key="UiCompactButtonPadding">8,2</Thickness>
     <!-- Button and tab corners; MainWindow.ApplyUiScale squares them when Preferences turns rounding off. -->
     <CornerRadius x:Key="UiButtonCornerRadius">3</CornerRadius>
