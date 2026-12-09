@@ -158,6 +158,33 @@ public partial class MainWindow
         AnimOnionPanelToggle.Content = AnimOnionPanelBody.IsVisible ? "\u25B2" : "\u25BC";
     }
 
+    private bool _syncingAnimOnionScroll;
+
+    /// <summary>Same arrangement as the Sprite onion bar's strip: keeps the scroll bar under
+    /// the row in step with the row's scrolling, in a strip that is always laid out.</summary>
+    private void SyncAnimOnionScroll()
+    {
+        if (AnimOnionScrollViewer is null || AnimOnionScrollBar is null) return;
+        _syncingAnimOnionScroll = true;
+        try
+        {
+            double visible = AnimOnionScrollViewer.Viewport.Width, total = AnimOnionScrollViewer.Extent.Width;
+            AnimOnionScrollBar.Minimum = 0;
+            AnimOnionScrollBar.Maximum = Math.Max(0, total - visible);
+            AnimOnionScrollBar.ViewportSize = visible;
+            AnimOnionScrollBar.LargeChange = visible;
+            AnimOnionScrollBar.Value = AnimOnionScrollViewer.Offset.X;
+            AnimOnionScrollBar.IsEnabled = total > visible;
+            bool show = total > visible || !_settings.General.ScrollBarsAutoHide;
+            AnimOnionScrollBar.Opacity = show ? 1 : 0;
+            AnimOnionScrollBar.IsHitTestVisible = show;
+        }
+        finally
+        {
+            _syncingAnimOnionScroll = false;
+        }
+    }
+
     /// <summary>Frame table menu: pins the selected frame and turns the onion skin on.</summary>
     private void PinFrameAsOnion()
     {

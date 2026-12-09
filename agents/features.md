@@ -101,7 +101,10 @@ and constraints that are easy to miss when reading one code path in isolation.
   (UpdateStatus) is written only on the Sprites tab. No per-tab file summaries.
 - **Scroll bars** auto-hide by default; settings.json `ScrollBarsAutoHide: false` (read at
   startup) keeps them full width. `App.KeepScrollBarsExpanded` styles ScrollViewer, ListBox,
-  TextBox and TreeView, since those templates pass their own value down.
+  TextBox and TreeView, since those templates pass their own value down. The onion skin bars
+  instead keep their horizontal scroll bar in a strip reserved under the row (the timeline's
+  standalone-bar arrangement, synced by `SyncOnionScroll` / `SyncAnimOnionScroll`), so the
+  bar's coming and going never resizes the bar; with auto-hide off it stays in the strip.
 - **Debug mode**: with Debug off, saving clamps group/number to 0–65535 and axes to signed
   16-bit range, with a warning. Debug on preserves the old wrapping.
 - **Undo**: multi-item operations are one step, adjacent Clsn reposition edits on the same
