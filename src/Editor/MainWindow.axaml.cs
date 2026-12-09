@@ -304,6 +304,7 @@ public partial class MainWindow : Window
         r["UiGapRightBottom"] = new Thickness(g, 0, 0, g);
         r["UiDividerHeight"] = 20 * button; // toolbar dividers, sized to the button row
         r["UiSwatchInfoHeight"] = 40 * font; // two lines, reserved so the first swatch pick does not resize the grid
+        r["UiTabMinHeight"] = 32 * font; // tab headers: the 32px desktop height at 100%, so lowering Font scale shrinks them too
         double separatorTrackWidth = Settings.Checked(nameof(Settings.AppearanceSection.PanelSeparatorWidth), separatorWidth ?? _settings.Appearance.PanelSeparatorWidth,
             Settings.DefaultPanelSeparatorWidth, v => v >= 1 && v <= Settings.DefaultPanelSeparatorWidthMax);
         double contentInset = Settings.Checked(nameof(Settings.AppearanceSection.PanelContentInset), panelContentInset ?? _settings.Appearance.PanelContentInset,
