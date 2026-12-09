@@ -90,6 +90,10 @@ public partial class MainWindow : Window
             Settings.DefaultWaveformDragThresholdPixels, v => double.IsFinite(v) && v >= 0);
         TimelineView.ViewChanged += SyncTimelineScroll;
         TimelineScroll.ValueChanged += (_, e) => { if (!_syncingTimelineScroll) TimelineView.ViewStart = e.NewValue; };
+        OnionScrollViewer.ScrollChanged += (_, _) => SyncOnionScroll();
+        OnionScrollBar.ValueChanged += (_, e) => { if (!_syncingOnionScroll) OnionScrollViewer.Offset = new Vector(e.NewValue, OnionScrollViewer.Offset.Y); };
+        AnimOnionScrollViewer.ScrollChanged += (_, _) => SyncAnimOnionScroll();
+        AnimOnionScrollBar.ValueChanged += (_, e) => { if (!_syncingAnimOnionScroll) AnimOnionScrollViewer.Offset = new Vector(e.NewValue, AnimOnionScrollViewer.Offset.Y); };
         TimelineView.MaxPixelsPerTick = Settings.Checked(nameof(Settings.AnimationsSection.TimelineMaxPixelsPerTick), _settings.Animations.TimelineMaxPixelsPerTick,
             Settings.DefaultTimelineMaxPixelsPerTick, v => double.IsFinite(v) && v > 0);
         TimelineView.ZoomStep = Settings.Checked(nameof(Settings.AnimationsSection.TimelineZoomStep), _settings.Animations.TimelineZoomStep,
@@ -1933,6 +1937,34 @@ public partial class MainWindow : Window
         if (SpriteCanvas is not null) yield return SpriteCanvas;
         if (PalettePreview is not null) yield return PalettePreview;
         if (AnimCanvas is not null) yield return AnimCanvas;
+    }
+
+    private bool _syncingOnionScroll;
+
+    /// <summary>Keeps the scroll bar in the strip under the onion row in step with the row's
+    /// scrolling. The strip is always laid out, so showing or hiding the scroll bar only
+    /// fades it; the row itself never changes height.</summary>
+    private void SyncOnionScroll()
+    {
+        if (OnionScrollViewer is null || OnionScrollBar is null) return;
+        _syncingOnionScroll = true;
+        try
+        {
+            double visible = OnionScrollViewer.Viewport.Width, total = OnionScrollViewer.Extent.Width;
+            OnionScrollBar.Minimum = 0;
+            OnionScrollBar.Maximum = Math.Max(0, total - visible);
+            OnionScrollBar.ViewportSize = visible;
+            OnionScrollBar.LargeChange = visible;
+            OnionScrollBar.Value = OnionScrollViewer.Offset.X;
+            OnionScrollBar.IsEnabled = total > visible;
+            bool show = total > visible || !_settings.General.ScrollBarsAutoHide;
+            OnionScrollBar.Opacity = show ? 1 : 0;
+            OnionScrollBar.IsHitTestVisible = show;
+        }
+        finally
+        {
+            _syncingOnionScroll = false;
+        }
     }
 
     private void OnToggleOnion(object? sender, RoutedEventArgs e)
