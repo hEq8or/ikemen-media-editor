@@ -4380,6 +4380,9 @@ public static partial class Dialogs
         dialog.Bind(Window.ForegroundProperty, dialog.GetResourceObservable("ThemeText"));
 
         bool ready = false, closed = false, previewQueued = false;
+        // Set once the pages are built: re-sizes them after a preview changes the UI scale.
+        Action? refreshPageSizes = null;
+        TabControl? preferenceTabsRef = null;
         // Coalesced: queued clicks (Input priority) run first, so a burst of changes previews once.
         void Changed()
         {
@@ -4388,7 +4391,13 @@ public static partial class Dialogs
             Avalonia.Threading.Dispatcher.UIThread.Post(() =>
             {
                 previewQueued = false;
-                if (ready && !closed) preview(Current()); // closed: the caller has applied or reverted
+                if (ready && !closed)
+                {
+                    preview(Current()); // closed: the caller has applied or reverted
+                    // The preview may have changed the font or button scale, which the page
+                    // sizes measured when the dialog opened no longer fit.
+                    refreshPageSizes?.Invoke();
+                }
             }, Avalonia.Threading.DispatcherPriority.Background);
         }
 
@@ -4565,6 +4574,42 @@ public static partial class Dialogs
         }
         // Left out of the measuring above: it takes the other pages' size and scrolls, however many commands there are.
         var (shortcutsPage, resetShortcuts) = ShortcutsPage(dialog, shortcuts, menuKeys, pageWidth, pageHeight);
+        // After a preview changes the UI scale, measure the pages again at the new scale and
+        // grow or shrink every page (and the shortcuts page, which takes their size) to the
+        // largest, the same rule as the opening measure above. Without this the pages keep
+        // the size they had when the dialog opened, so at a larger scale the last controls
+        // on a page are clipped (verified: Appearance at 200% lost its two checkboxes).
+        refreshPageSizes = () =>
+        {
+            try
+            {
+                double w = 0, h = 0;
+                foreach (var page in pages)
+                {
+                    // A page with a fixed size measures as that size; clear it first.
+                    page.Width = double.NaN;
+                    page.Height = double.NaN;
+                    foreach (var part in page.GetVisualDescendants().OfType<Layoutable>()) part.InvalidateMeasure();
+                    page.InvalidateMeasure();
+                    page.Measure(Avalonia.Size.Infinity);
+                    w = Math.Max(w, page.DesiredSize.Width);
+                    h = Math.Max(h, page.DesiredSize.Height);
+                }
+                // Restore the fixed sizes even when the measure came out the same:
+                // they were cleared above so the pages could measure freely.
+                pageWidth = w;
+                pageHeight = h;
+                foreach (var page in pages)
+                {
+                    page.Width = w;
+                    page.Height = h;
+                }
+                shortcutsPage.Width = w;
+                shortcutsPage.Height = h;
+                if (preferenceTabsRef is { } tabs) tabs.MinWidth = w;
+            }
+            catch (Exception ex) { CrashLog.Write("Preferences.RefreshPageSizes", ex); }
+        };
         var preferenceTabs = new TabControl
         {
             MinWidth = pageWidth,
@@ -4578,6 +4623,7 @@ public static partial class Dialogs
                 Tab("Shortcuts", shortcutsPage),
             },
         };
+        preferenceTabsRef = preferenceTabs;
         if (startTab is not null)
             preferenceTabs.SelectedItem = preferenceTabs.Items.OfType<TabItem>().FirstOrDefault(t => Equals(t.Header, startTab));
 
