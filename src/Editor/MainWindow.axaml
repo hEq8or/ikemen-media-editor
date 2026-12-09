@@ -1462,7 +1462,7 @@
                          (the column floors alone sum to 606 against about 464 of content width),
                          so the header scrolls sideways with the list instead of clipping Angle.
                          Its own bars stay off; the list's scroll handler keeps its offset matched to the list. -->
-                    <ScrollViewer Grid.Row="0" x:Name="FrameTableHeaderScroller" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Disabled">
+                    <ScrollViewer Grid.Row="0" x:Name="FrameTableHeaderScroller" HorizontalScrollBarVisibility="Hidden" VerticalScrollBarVisibility="Disabled">
                     <Grid x:Name="FrameTableHeader">
                       <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="Auto" />
