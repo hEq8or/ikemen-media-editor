@@ -484,6 +484,9 @@
               </Border>
               <Grid Grid.Row="1" x:Name="OnionPanelBody">
                 <Border Background="{DynamicResource ThemePanelBg}" Padding="{DynamicResource PanelContentPadding}">
+                  <!-- The bar's controls need more width than the canvas column has at the
+                       default size, so the row scrolls instead of clipping its right end. -->
+                  <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled">
                   <StackPanel Orientation="Horizontal" Spacing="10">
                     <ToggleButton x:Name="OnionEnabledBox" Content="Show" Click="OnToggleOnion" ToolTip.Tip="Shows the previous or pinned sprite faded behind this one" />
                     <Border Width="1" Height="{DynamicResource UiDividerHeight}" Margin="4,0" VerticalAlignment="Center" Background="{DynamicResource ThemeLine}" IsHitTestVisible="False" />
@@ -516,6 +519,7 @@
                     <CheckBox x:Name="OnionOnTopBox" Content="On top" Click="OnToggleOnionOnTop" VerticalAlignment="Center" />
                     </StackPanel>
                   </StackPanel>
+                  </ScrollViewer>
                 </Border>
               </Grid>
 
@@ -1332,6 +1336,8 @@
               </StackPanel>
             </Border>
             <Border Grid.Row="1" x:Name="AnimOnionPanelBody" Background="{DynamicResource ThemePanelBg}" Padding="{DynamicResource PanelContentPadding}">
+              <!-- Same scroll fix as the Sprite Onion Skin bar. -->
+              <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled">
               <StackPanel Orientation="Horizontal" Spacing="10">
                 <ToggleButton x:Name="AnimOnionEnabledBox" Content="Show" Click="OnToggleAnimOnion" ToolTip.Tip="Shows the previous or pinned frame faded behind this one" />
                 <Border Width="1" Height="{DynamicResource UiDividerHeight}" Margin="4,0" VerticalAlignment="Center" Background="{DynamicResource ThemeLine}" IsHitTestVisible="False" />
@@ -1365,6 +1371,7 @@
                 <CheckBox x:Name="AnimOnionOnTopBox" Content="On top" Click="OnToggleAnimOnionOnTop" VerticalAlignment="Center" />
                 </StackPanel>
               </StackPanel>
+              </ScrollViewer>
             </Border>
             <Border Grid.Row="2" Height="1" VerticalAlignment="Center" Background="{DynamicResource ThemeLine}" IsHitTestVisible="False" />
             <Grid Grid.Row="3">
