@@ -2279,7 +2279,7 @@ public partial class MainWindow : Window
     // the funnels that enter those states clear the column's MinWidth and the
     // ones that leave them restore it. Kept on its own branch so it can be
     // dropped with a single revert.
-    private const double SidePanelMinWidth = 320;
+    private const double SidePanelMinWidth = 160;
 
     // The columns the eight side panels live in. The float/dock funnel reaches
     // columns without knowing which panel they belong to, so it tests membership
