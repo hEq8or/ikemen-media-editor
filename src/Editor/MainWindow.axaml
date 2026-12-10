@@ -292,18 +292,25 @@
                 <Button Classes="panelGlyph" Grid.Column="2" x:Name="SpriteListToggle" HorizontalContentAlignment="Center" VerticalContentAlignment="Center" Content="&#9664;" Width="22" Height="22" Padding="0"
                         Click="OnToggleSpriteListPanel" ToolTip.Tip="Collapse panel" />
               </Grid>
-              <!-- The body scrolls like the Paint and Sprite Tools bodies: at a large
-                   font the fixed rows (filter, column header, buttons) alone outgrow a
-                   short panel, and as plain grid rows the button row was arranged past
-                   the panel's bottom edge and clipped. The inner grid's MinHeight is
-                   bound to the viewport so that, with room to spare, the list still
-                   fills the panel exactly as before and nothing scrolls. -->
-              <ScrollViewer Grid.Row="1" x:Name="SpriteListBody" Margin="{DynamicResource PanelContentBleed}" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
+              <!-- The filter, column header and list scroll like the Paint and
+                   Sprite Tools bodies: at a large font they alone outgrow a short
+                   panel. The buttons sit below the scroll viewer, pinned to the
+                   panel's bottom: as the scroll content's last rows they stayed
+                   at their full height below the panel's bottom edge on short
+                   panels, and reaching them meant scrolling the filter and the
+                   column header away too. The inner grid's MinHeight is bound to
+                   the viewport so that, with room to spare, the list still fills
+                   the space above the buttons exactly as before. -->
+              <Grid Grid.Row="1" x:Name="SpriteListBody" Margin="{DynamicResource PanelContentBleed}">
+                <Grid.RowDefinitions>
+                  <RowDefinition Height="*" />
+                  <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
+              <ScrollViewer Grid.Row="0" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
               <Grid Margin="{DynamicResource PanelContentSides}" MinHeight="{Binding $parent[ScrollViewer].Viewport.Height}">
                 <Grid.RowDefinitions>
                   <RowDefinition Height="Auto" />
                   <RowDefinition Height="*" MinHeight="44" />
-                  <RowDefinition Height="Auto" />
                 </Grid.RowDefinitions>
                 <Grid Grid.Row="0" ColumnDefinitions="*,Auto" Margin="0,0,0,6">
                   <TextBox Grid.Column="0" x:Name="FilterBox"
@@ -451,7 +458,10 @@
                   </ListBox>
                 </Grid>
 
-                <Grid Grid.Row="2" RowDefinitions="Auto,Auto" Margin="0,6,0,0">
+              </Grid>
+              </ScrollViewer>
+              <Grid Grid.Row="1" Margin="{DynamicResource PanelContentSides}">
+                <Grid RowDefinitions="Auto,Auto" Margin="0,6,0,0">
                   <Grid Grid.Row="0" ColumnDefinitions="*,Auto,*">
                     <Button Grid.Column="0" x:Name="SpriteImportButton" Content="Import…" HorizontalAlignment="Stretch" Click="OnAddSprite" ToolTip.Tip="Adds images as new sprites after the selected one" />
                     <Border Grid.Column="1" Width="{DynamicResource UiButtonGap}" />
@@ -465,7 +475,7 @@
                   </Grid>
                 </Grid>
               </Grid>
-              </ScrollViewer>
+              </Grid>
             </Grid>
           </Border>
 
@@ -843,9 +853,20 @@
                 <Button Classes="panelGlyph" Grid.Column="2" x:Name="PaletteListToggle" HorizontalContentAlignment="Center" VerticalContentAlignment="Center" Content="&#9664;" Width="22" Height="22" Padding="0"
                         Click="OnTogglePaletteListPanel" ToolTip.Tip="Collapse panel" />
               </Grid>
-              <!-- Grid, not DockPanel: a bottom-docked StackPanel is arranged at its full height and spills its last row (New) below the panel when the tab runs short at large font scales. As grid rows the list absorbs the shrink and the buttons stay inside. -->
-              <Grid Grid.Row="1" x:Name="PaletteListBody" RowDefinitions="Auto,*,Auto">
-              <StackPanel Grid.Row="2" Spacing="{DynamicResource UiButtonGap}" Margin="0,8,0,0">
+              <!-- The body scrolls like the Paint and Sprite Tools bodies, for the
+                   same reason as the sound list's: the fixed rows (filter, column
+                   header, three button rows) alone outgrow a short panel at a large
+                   font, and as plain dock rows the last button row (New) was
+                   arranged past the panel's bottom edge and clipped, with no way
+                   to scroll it into view. The dock panel's MinHeight is bound to
+                   the viewport so that, with room to spare, the list still fills
+                   the panel exactly as before. (This supersedes the earlier
+                   DockPanel-to-Grid change: measured arranged, the dock panel
+                   bottom-anchors the buttons, while the grid's rows spilled New
+                   past the panel at a 275 DIP slot.) -->
+              <ScrollViewer Grid.Row="1" x:Name="PaletteListBody" Margin="{DynamicResource PanelContentBleed}" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
+              <DockPanel Margin="{DynamicResource PanelContentSides}" MinHeight="{Binding $parent[ScrollViewer].Viewport.Height}">
+              <StackPanel DockPanel.Dock="Bottom" Spacing="{DynamicResource UiButtonGap}" Margin="0,8,0,0">
                 <Grid ColumnDefinitions="*,Auto,*">
                   <Button Grid.Column="0" Content="Import…" HorizontalAlignment="Stretch" Click="OnImportPaletteFiles" ToolTip.Tip="Loads palette files. They stay external until a sprite uses one." />
                   <Border Grid.Column="1" Width="{DynamicResource UiButtonGap}" />
@@ -859,13 +880,13 @@
                 </Grid>
                 <Button Content="New" HorizontalAlignment="Stretch" Click="OnNewPalette" ToolTip.Tip="Adds a blank temp palette" />
               </StackPanel>
-              <Grid Grid.Row="0" ColumnDefinitions="*,Auto" Margin="0,0,0,6">
+              <Grid DockPanel.Dock="Top" ColumnDefinitions="*,Auto" Margin="0,0,0,6">
                 <TextBox Grid.Column="0" x:Name="PaletteFilterBox"
                          Watermark="Filter, e.g. 1,2 or F1"
                          TextChanged="OnPaletteFilterChanged" />
                 <Button Grid.Column="1" Content="Clear" Tag="PaletteFilterBox" Click="OnClearFilterClick" Margin="4,0,0,0" ToolTip.Tip="Removes the filter and shows the whole list" />
               </Grid>
-              <Grid Grid.Row="1" RowDefinitions="Auto,*">
+              <Grid RowDefinitions="Auto,*">
                 <!-- Widths set in code (TextTableWidths); SharedSizeGroup did not keep the virtualized rows aligned. -->
                 <Grid Grid.Row="0" x:Name="PaletteTableHeader">
                   <Grid.ColumnDefinitions>
@@ -952,7 +973,8 @@
                   </ListBox.ItemTemplate>
                 </ListBox>
               </Grid>
-              </Grid>
+              </DockPanel>
+              </ScrollViewer>
             </Grid>
           </Border>
 
