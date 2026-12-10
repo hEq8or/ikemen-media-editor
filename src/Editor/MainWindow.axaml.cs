@@ -298,7 +298,12 @@ public partial class MainWindow : Window
         // size: at 200% they need about 975 DIP, past the fixed 820 minimum, so the
         // right-hand items were clipped at the minimum window size. The minimums
         // follow the font scale instead of staying at their 100% values.
-        MinWidth = BaseMinWidth * font;
+        // The width also answers to the panels (PanelsMinWidth): whichever floor
+        // is higher wins, so raising PanelFitMinWidth past what the scaled base
+        // allows widens the window's minimum instead of letting a panel be
+        // squeezed under its neighbour.
+        _uiFontScale = font;
+        MinWidth = Math.Max(BaseMinWidth * font, PanelsMinWidth());
         MinHeight = BaseMinHeight * font;
 
         foreach (int size in UiFontSizes) r[$"UiFont{size}"] = size * font;
@@ -2193,6 +2198,7 @@ public partial class MainWindow : Window
         double pct = Settings.Checked(nameof(Settings.LayoutSection.PanelFitMaxPercent), _settings.Layout.PanelFitMaxPercent,
             Settings.DefaultPanelFitMaxPercent, v => double.IsFinite(v) && v > 0 && v <= 100);
         double max = Math.Max(min, grid.Bounds.Width * pct / 100);
+        bool fitted = false;
         foreach (int col in new[] { 0, 4 })
         {
             if (!_pendingPanelFit.Remove((grid, col))) continue;
@@ -2214,7 +2220,9 @@ public partial class MainWindow : Window
             foreach (var s in squeezed) s.Block.MaxWidth = s.MaxWidth;
             double w = Math.Max(SidePanelMinWidth, Math.Clamp(Math.Ceiling(panel.DesiredSize.Width), min, max));
             grid.ColumnDefinitions[col].Width = new GridLength(w);
+            fitted = true;
         }
+        if (fitted) UpdateWindowMinWidth(); // a fitted width is part of the window's minimum
     }
 
     /// <summary>Applies any panel widths saved from a previous session; a side panel with none is fitted to its contents.</summary>
@@ -2262,6 +2270,7 @@ public partial class MainWindow : Window
         Restore(AnimationsGrid, 4, _settings.Layout.AnimFramePanelWidth);
         Restore(SoundsGrid, 0, _settings.Layout.SoundsListWidth);
         if (_settings.Layout.SoundsWaveformHeight is { } i) SoundRightGrid.RowDefinitions[1].Height = new GridLength(i);
+        UpdateWindowMinWidth(); // the restored widths are part of the window's minimum
     }
 
     /// <summary>Records whatever the panels are currently sized to, so it survives a restart.</summary>
@@ -2296,6 +2305,120 @@ public partial class MainWindow : Window
     // own branch so it can be dropped with a single revert.
     private double SidePanelMinWidth => Settings.Checked(nameof(Settings.LayoutSection.PanelFitMinWidth), _settings.Layout.PanelFitMinWidth,
         Settings.DefaultPanelFitMinWidth, v => double.IsFinite(v) && v >= 0);
+
+    // The font scale ApplyUiScale last applied. The panel-derived window
+    // minimum is refreshed when panel sizes settle (restore, fit, fold), and
+    // those moments don't re-run the scale, so they reuse this.
+    private double _uiFontScale = 1;
+
+    /// <summary>Recomputes the window's minimum width from the last applied font
+    /// scale: the font-scaled base or the panels' requirement, whichever is larger.</summary>
+    private void UpdateWindowMinWidth() => MinWidth = Math.Max(BaseMinWidth * _uiFontScale, PanelsMinWidth());
+
+    /// <summary>The narrowest window at which every tab's panels still fit:
+    /// no side panel under its floor, and no floored column covered by the
+    /// panel next to it. A grid column honors its MinWidth by overflowing its
+    /// cell, not by shrinking (measured), so a center whose parts carry floors
+    /// is covered by its neighbour once the window leaves it less than those
+    /// floors add up to — the Palettes center's Pending Changes column went
+    /// under the preview exactly that way. The requirement is composed per tab
+    /// from the columns' live state, so a changed PanelFitMinWidth — or a
+    /// panel resized, folded or floated — moves it on its own; it is refreshed
+    /// when panel sizes settle (ApplyUiScale, RestorePanelSizes, FitSidePanels,
+    /// ToggleSidePanel). A splitter drag settles nowhere in code, so the
+    /// minimum catches up with one at the next of those.</summary>
+    private double PanelsMinWidth()
+    {
+        double floor = SidePanelMinWidth;
+        double sep = Settings.Checked(nameof(Settings.AppearanceSection.PanelSeparatorWidth), _settings.Appearance.PanelSeparatorWidth,
+            Settings.DefaultPanelSeparatorWidth, v => v >= 1 && v <= Settings.DefaultPanelSeparatorWidthMax);
+
+        // A side panel column's part: the collapsed strip while folded, nothing
+        // while floated (the funnel zeroes the column), and its width — never
+        // under the floor — while docked. Before the XAML load there are no
+        // columns yet; every panel starts docked, so the floor stands in.
+        double Side(ColumnDefinition? col)
+        {
+            if (col is null) return floor;
+            if (col.MinWidth == 0 && col.Width.IsAbsolute)
+            {
+                if (col.Width.Value == 0) return 0; // floated
+                if (col.Width.Value == CollapsedPanelWidth) return CollapsedPanelWidth; // folded
+            }
+            return col.Width.IsAbsolute ? Math.Max(col.Width.Value, floor) : floor;
+        }
+
+        // Star columns split what is left in proportion to their weights
+        // (measured: an even split, with a floored star clamped at its floor
+        // and the rest taken from its siblings), so the space a group of them
+        // needs is set by the greediest: every share — space × weight / total
+        // weight — must reach its need.
+        static double StarSpace(params (double Weight, double Need)[] stars)
+        {
+            double weights = 0, space = 0;
+            foreach (var (w, _) in stars) weights += w;
+            if (weights <= 0) return 0;
+            foreach (var (w, need) in stars) space = Math.Max(space, need * weights / w);
+            return space;
+        }
+
+        // The Paint column is Auto: measured, it keeps its natural width under
+        // squeeze and slides under the palette panel instead of shrinking, so
+        // it counts at that width rather than the floor. The width is
+        // font-driven, so it is measured when it hasn't been laid out yet.
+        double Paint()
+        {
+            if (SpriteCenterGrid is null || PaintPanelHost is null) return floor;
+            var col = SpriteCenterGrid.ColumnDefinitions[2];
+            if (col.MinWidth == 0 && col.Width.IsAbsolute)
+            {
+                if (col.Width.Value == 0) return 0; // floated
+                if (col.Width.Value == CollapsedPanelWidth) return CollapsedPanelWidth; // folded
+            }
+            if (col.Width.IsAbsolute) return Math.Max(col.Width.Value, floor);
+            double natural = PaintPanelHost.Bounds.Width;
+            if (natural <= 0)
+            {
+                PaintPanelHost.Measure(new Size(double.PositiveInfinity, Math.Max(PaintPanelHost.Bounds.Height, 1)));
+                natural = PaintPanelHost.DesiredSize.Width;
+            }
+            return Math.Max(natural, floor);
+        }
+
+        // Sprites: list | canvas + Paint | palette. The canvas is a scrollable
+        // viewport and needs no width of its own; the Paint column does.
+        double sprites = Side(SpritesGrid?.ColumnDefinitions[0]) + sep
+            + StarSpace((1, sep + Paint()))
+            + sep + Side(SpritesGrid?.ColumnDefinitions[4]);
+
+        // Palettes: list | Current Palette + Pending Changes | preview. The
+        // swatch editor's two columns carry the floor and never fold or float,
+        // so the center needs floor + separator + floor. Folded or floated, the
+        // preview is a fixed part and the center takes the star space alone.
+        var preview = PalettesGrid?.ColumnDefinitions[4];
+        double swatchPair = floor + sep + floor;
+        double palettes = Side(PalettesGrid?.ColumnDefinitions[0]) + sep + sep
+            + (preview is not null && !preview.Width.IsStar
+                ? Side(preview) + StarSpace((1, swatchPair))
+                : StarSpace((1, swatchPair), (1, floor)));
+
+        // Animations: actions | canvas + timeline | frames. The canvas and the
+        // timeline scroll; the playback row's text-driven width is what the
+        // font-scaled base minimum already guards, like the menu bar's.
+        double animations = Side(AnimationsGrid?.ColumnDefinitions[0]) + sep
+            + StarSpace((1, 0))
+            + sep + Side(AnimationsGrid?.ColumnDefinitions[4]);
+
+        // Sounds: list | editor. The editor's rows wrap or scroll and nothing
+        // in it carries a floor, so its center needs nothing.
+        double sounds = Side(SoundsGrid?.ColumnDefinitions[0]) + sep
+            + StarSpace((1, 0));
+
+        // The tab control insets its content by its Padding (the theme's), so
+        // the grids get that much less than the window.
+        double tabInset = Tabs is null ? 0 : Tabs.Padding.Left + Tabs.Padding.Right;
+        return Math.Max(Math.Max(sprites, palettes), Math.Max(animations, sounds)) + tabInset;
+    }
 
     // The columns the eight side panels live in. The float/dock funnel reaches
     // columns without knowing which panel they belong to, so it tests membership
@@ -2349,6 +2472,7 @@ public partial class MainWindow : Window
             toggle.Content = collapsedGlyph;
             SetCollapsedHeader(body, toggle, false);
         }
+        UpdateWindowMinWidth(); // folded, the panel's part of the minimum is the strip; expanded, its width
         SyncFloatButtons();
     }
 
