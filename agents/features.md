@@ -955,6 +955,12 @@ and constraints that are easy to miss when reading one code path in isolation.
   skipped or invalid items, and `trace.log` breadcrumbs. Each is capped at settings.json
   `Files LogMaxKilobytes` (default 256, 16–10240 KB); past the cap the newer half is kept.
   Settings > Open Logs Folder opens them.
+- **Frame-step buttons** (the Animations playback bar's |<, < and >): their width is the
+  `UiFrameStepButtonWidth` resource (44 at 100%), rescaled by `ApplyUiScale` with the button
+  size, because their padding is `ButtonPadding`, which grows with the same scale. A fixed
+  width starves the label: at 200% the padding leaves about 10 DIP, the two-glyph "|<" trims
+  to nothing (buttons trim with an ellipsis, App.axaml), and with no text line left the
+  button collapses to padding height while its one-glyph siblings keep theirs.
 - **Rounded corners** (Preferences > Appearance, settings.json `Appearance RoundedCorners`, on by
   default): `ApplyUiScale` sets `UiButtonCornerRadius` (3, Fluent's) and `UiTabCornerRadius`
   (4,4,0,0) to the rounded values or 0. App.axaml styles Button/ToggleButton/RepeatButton and

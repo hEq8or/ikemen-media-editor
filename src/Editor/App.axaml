@@ -172,6 +172,10 @@
          Auto column holding a childless Border sized to UiButtonGap: that keeps the
          buttons either side exactly equal, which a margin on one of them would not. -->
     <x:Double x:Key="UiButtonGap">4</x:Double>
+    <!-- The playback bar's frame-step buttons have a fixed width, so the width is a
+         resource that ApplyUiScale rescales with the button size, like ButtonPadding.
+         A fixed 44 would leave the two-glyph label no room once the padding grows. -->
+    <x:Double x:Key="UiFrameStepButtonWidth">44</x:Double>
     <Thickness x:Key="UiGapRight">4,0,0,0</Thickness>
     <Thickness x:Key="UiGapTop">0,4,0,0</Thickness>
     <Thickness x:Key="UiGapRightBottom">4,0,0,4</Thickness>
