@@ -812,8 +812,9 @@
                 <Button Grid.Column="2" x:Name="PaletteListToggle" HorizontalContentAlignment="Center" VerticalContentAlignment="Center" Content="&#9664;" Width="22" Height="22" Padding="0"
                         Click="OnTogglePaletteListPanel" ToolTip.Tip="Collapse panel" />
               </Grid>
-              <DockPanel Grid.Row="1" x:Name="PaletteListBody">
-              <StackPanel DockPanel.Dock="Bottom" Spacing="{DynamicResource UiButtonGap}" Margin="0,8,0,0">
+              <!-- Grid, not DockPanel: a bottom-docked StackPanel is arranged at its full height and spills its last row (New) below the panel when the tab runs short at large font scales. As grid rows the list absorbs the shrink and the buttons stay inside. -->
+              <Grid Grid.Row="1" x:Name="PaletteListBody" RowDefinitions="Auto,*,Auto">
+              <StackPanel Grid.Row="2" Spacing="{DynamicResource UiButtonGap}" Margin="0,8,0,0">
                 <Grid ColumnDefinitions="*,Auto,*">
                   <Button Grid.Column="0" Content="Import…" HorizontalAlignment="Stretch" Click="OnImportPaletteFiles" ToolTip.Tip="Loads palette files. They stay external until a sprite uses one." />
                   <Border Grid.Column="1" Width="{DynamicResource UiButtonGap}" />
@@ -827,13 +828,13 @@
                 </Grid>
                 <Button Content="New" HorizontalAlignment="Stretch" Click="OnNewPalette" ToolTip.Tip="Adds a blank temp palette" />
               </StackPanel>
-              <Grid DockPanel.Dock="Top" ColumnDefinitions="*,Auto" Margin="0,0,0,6">
+              <Grid Grid.Row="0" ColumnDefinitions="*,Auto" Margin="0,0,0,6">
                 <TextBox Grid.Column="0" x:Name="PaletteFilterBox"
                          Watermark="Filter, e.g. 1,2 or F1"
                          TextChanged="OnPaletteFilterChanged" />
                 <Button Grid.Column="1" Content="Clear" Tag="PaletteFilterBox" Click="OnClearFilterClick" Margin="4,0,0,0" ToolTip.Tip="Removes the filter and shows the whole list" />
               </Grid>
-              <Grid RowDefinitions="Auto,*">
+              <Grid Grid.Row="1" RowDefinitions="Auto,*">
                 <!-- Widths set in code (TextTableWidths); SharedSizeGroup did not keep the virtualized rows aligned. -->
                 <Grid Grid.Row="0" x:Name="PaletteTableHeader">
                   <Grid.ColumnDefinitions>
@@ -920,7 +921,7 @@
                   </ListBox.ItemTemplate>
                 </ListBox>
               </Grid>
-              </DockPanel>
+              </Grid>
             </Grid>
           </Border>
 
@@ -955,17 +956,18 @@
               </Border>
             </DockPanel>
 
-            <DockPanel Grid.Row="2" Grid.Column="0" Margin="{DynamicResource PanelContentMargin}">
-              <TextBlock DockPanel.Dock="Top" Text="Scratch (Not Saved)" Foreground="{DynamicResource ThemeMutedText}"
+            <!-- Grid, not DockPanel, for the same reason as the palette list: the bottom-docked Clear button can end up below the row at large font scales; here the swatches absorb the shrink. -->
+            <Grid Grid.Row="2" Grid.Column="0" Margin="{DynamicResource PanelContentMargin}" RowDefinitions="Auto,*,Auto">
+              <TextBlock Grid.Row="0" Text="Scratch (Not Saved)" Foreground="{DynamicResource ThemeMutedText}"
                          Margin="0,0,0,4" />
-              <Button DockPanel.Dock="Bottom" Content="Clear" Click="OnClearScratch" HorizontalAlignment="Stretch"
+              <Button Grid.Row="2" Content="Clear" Click="OnClearScratch" HorizontalAlignment="Stretch"
                       Margin="0,4,0,0" ToolTip.Tip="Empties every scratch swatch" />
-              <Border Background="{DynamicResource ThemePanelBg}" Padding="4">
+              <Border Grid.Row="1" Background="{DynamicResource ThemePanelBg}" Padding="4">
                 <ScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Disabled">
                   <local:PaletteView x:Name="ScratchSwatches" CellSize="0" HorizontalAlignment="Center" VerticalAlignment="Center" ColorsDropped="OnScratchColorsDropped" ToolTip.Tip="Click to select; Shift or Ctrl-click for more. Drag onto another palette." />
                 </ScrollViewer>
               </Border>
-            </DockPanel>
+            </Grid>
 
             <Border Grid.Row="1" Grid.Column="0" Height="{DynamicResource PanelSeparatorWidth}" VerticalAlignment="Center" Background="{DynamicResource ThemeSeparator}"
                     IsHitTestVisible="False" />
