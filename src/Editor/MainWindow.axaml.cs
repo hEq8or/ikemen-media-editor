@@ -1096,6 +1096,7 @@ public partial class MainWindow : Window
     {
         base.OnOpened(e);
         RestorePanelSizes();
+        SyncFloatButtons(); // the buttons' first state comes from the panels, not the XAML defaults
         RestoreFloatingPanels(Tabs?.SelectedIndex ?? 0);
         SyncViewMenu();
         SyncUndoMenu();
@@ -2132,6 +2133,9 @@ public partial class MainWindow : Window
             if (col >= grid.ColumnDefinitions.Count || !grid.ColumnDefinitions[col].Width.IsAbsolute) continue;
             var panel = grid.Children.FirstOrDefault(c => Grid.GetColumn(c) == col && c is not GridSplitter);
             if (panel is null || !panel.IsVisible) continue; // floating
+            // A folded panel keeps its strip width; fitting would widen it to fit a body that isn't shown.
+            if (FloatPanels.FirstOrDefault(p => ReferenceEquals((p.Body.Parent as Control)?.Parent, panel)) is { } folded
+                && !folded.Body.IsVisible) continue;
             // Trimmed or wrapped text (e.g. a long action comment) fits any width, so it mustn't widen the panel.
             // Button labels trim too (App.axaml), but only as a fallback; the panel still fits them in full.
             var squeezed = panel.GetVisualDescendants().OfType<TextBlock>()
@@ -2196,16 +2200,16 @@ public partial class MainWindow : Window
 
     /// <summary>Folds a side panel to a thin strip, or restores it, via its toggle button.
     /// The header label hides with the body: the collapsed strip is too narrow to show it.
-    /// headerExtra is another header control that hides and returns with the label, for a
-    /// header that carries more than the label (the Sprite Preview's Follow palette box);
-    /// left visible, it would stick out of the strip.
+    /// headerExtras are other header controls that hide and return with the label, for a
+    /// header that carries more than the label (every panel's float button, the Sprite
+    /// Preview's Follow palette box); left visible, they would stick out of the strip.
     /// expandedDefault is what to restore to if there's no pre-collapse width on record —
     /// which happens after Reset Panel Sizes clears that record while something is
     /// collapsed; falling back to the panel's own *current* (collapsed) width there would
     /// make Restore a no-op, leaving the panel stuck invisible with no way back.</summary>
     private void ToggleSidePanel(Grid grid, int column, Control body, Button toggle,
         GridSplitter splitter, Control? label, string collapsedGlyph, string expandedGlyph, GridLength expandedDefault,
-        Control? headerExtra = null)
+        params Control[] headerExtras)
     {
         var col = grid.ColumnDefinitions[column];
         if (body.IsVisible)
@@ -2214,7 +2218,7 @@ public partial class MainWindow : Window
             col.Width = new GridLength(CollapsedPanelWidth);
             body.IsVisible = false;
             if (label is { } l) l.IsVisible = false;
-            if (headerExtra is { } extra) extra.IsVisible = false;
+            foreach (var extra in headerExtras) extra.IsVisible = false;
             splitter.IsEnabled = false;
             toggle.Content = expandedGlyph;
         }
@@ -2223,7 +2227,7 @@ public partial class MainWindow : Window
             col.Width = _preCollapseWidths.TryGetValue(body, out var w) ? w : expandedDefault;
             body.IsVisible = true;
             if (label is { } l) l.IsVisible = true;
-            if (headerExtra is { } extra) extra.IsVisible = true;
+            foreach (var extra in headerExtras) extra.IsVisible = true;
             splitter.IsEnabled = true;
             toggle.Content = collapsedGlyph;
         }
@@ -2251,29 +2255,29 @@ public partial class MainWindow : Window
     }
 
     private void OnToggleSpriteListPanel(object? sender, RoutedEventArgs e) =>
-        ToggleSidePanel(SpritesGrid, 0, SpriteListBody, SpriteListToggle, SpritesLeftSplitter, SpriteListLabel, "\u25C0", "\u25B6", new GridLength(300));
+        ToggleSidePanel(SpritesGrid, 0, SpriteListBody, SpriteListToggle, SpritesLeftSplitter, SpriteListLabel, "\u25C0", "\u25B6", new GridLength(300), SpriteListFloat);
 
     private void OnToggleSpritePalettePanel(object? sender, RoutedEventArgs e) =>
-        ToggleSidePanel(SpritesGrid, 4, SpritePaletteBody, SpritePaletteToggle, SpritesRightSplitter, SpritePaletteLabel, "\u25B6", "\u25C0", new GridLength(300));
+        ToggleSidePanel(SpritesGrid, 4, SpritePaletteBody, SpritePaletteToggle, SpritesRightSplitter, SpritePaletteLabel, "\u25B6", "\u25C0", new GridLength(300), SpritePaletteFloat);
 
     private void OnTogglePaletteListPanel(object? sender, RoutedEventArgs e) =>
-        ToggleSidePanel(PalettesGrid, 0, PaletteListBody, PaletteListToggle, PalettesLeftSplitter, PaletteListLabel, "\u25C0", "\u25B6", new GridLength(220));
+        ToggleSidePanel(PalettesGrid, 0, PaletteListBody, PaletteListToggle, PalettesLeftSplitter, PaletteListLabel, "\u25C0", "\u25B6", new GridLength(220), PaletteListFloat);
 
     private void OnTogglePaletteRightPanel(object? sender, RoutedEventArgs e) =>
-        ToggleSidePanel(PalettesGrid, 4, PaletteRightBody, PaletteRightToggle, PalettesRightSplitter, PaletteRightLabel, "\u25B6", "\u25C0", new GridLength(1, GridUnitType.Star), FollowPaletteBox);
+        ToggleSidePanel(PalettesGrid, 4, PaletteRightBody, PaletteRightToggle, PalettesRightSplitter, PaletteRightLabel, "\u25B6", "\u25C0", new GridLength(1, GridUnitType.Star), FollowPaletteBox, PaletteRightFloat);
 
     private void OnToggleActionListPanel(object? sender, RoutedEventArgs e) =>
-        ToggleSidePanel(AnimationsGrid, 0, ActionListBody, ActionListToggle, AnimLeftSplitter, ActionListLabel, "\u25C0", "\u25B6", new GridLength(250));
+        ToggleSidePanel(AnimationsGrid, 0, ActionListBody, ActionListToggle, AnimLeftSplitter, ActionListLabel, "\u25C0", "\u25B6", new GridLength(250), ActionListFloat);
 
     private void OnToggleFramePanel(object? sender, RoutedEventArgs e) =>
-        ToggleSidePanel(AnimationsGrid, 4, FramePanelBody, FramePanelToggle, AnimRightSplitter, FramePanelLabel, "\u25B6", "\u25C0", new GridLength(260));
+        ToggleSidePanel(AnimationsGrid, 4, FramePanelBody, FramePanelToggle, AnimRightSplitter, FramePanelLabel, "\u25B6", "\u25C0", new GridLength(260), FramePanelFloat);
 
     private void OnToggleSoundListPanel(object? sender, RoutedEventArgs e) =>
-        ToggleSidePanel(SoundsGrid, 0, SoundListBody, SoundListToggle, SoundsSplitter, SoundListLabel, "\u25C0", "\u25B6", new GridLength(280));
+        ToggleSidePanel(SoundsGrid, 0, SoundListBody, SoundListToggle, SoundsSplitter, SoundListLabel, "\u25C0", "\u25B6", new GridLength(280), SoundListFloat);
 
     /// <summary>The Paint column starts sized to its content (Auto) until its splitter is dragged.</summary>
     private void OnTogglePaintPanel(object? sender, RoutedEventArgs e) =>
-        ToggleSidePanel(SpriteCenterGrid, 2, PaintPanelBody, PaintPanelToggle, PaintPanelSplitter, PaintPanelLabel, "\u25B6", "\u25C0", GridLength.Auto);
+        ToggleSidePanel(SpriteCenterGrid, 2, PaintPanelBody, PaintPanelToggle, PaintPanelSplitter, PaintPanelLabel, "\u25B6", "\u25C0", GridLength.Auto, PaintPanelFloat);
 
     private void OnToggleOnionPanel(object? sender, RoutedEventArgs e) =>
         ToggleTopPanel(SpriteCanvasArea, 1, OnionPanelBody, OnionPanelToggle, "\u25B2", "\u25BC");
