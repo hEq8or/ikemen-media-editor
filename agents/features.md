@@ -977,6 +977,8 @@ and constraints that are easy to miss when reading one code path in isolation.
   label in the dialog at the current font (floored at the 230 column minimum), so the fields
   line up in one column at any Font size instead of forming a staircase when a long label
   outgrows the minimum (`AlignRowLabels` in `PromptPreferences`, recomputed on font changes).
+  The measure reads the dialog's font size: a label on a page not shown yet reports the font
+  size it picked up while the dialog was being built, which can be stale.
 - **Themes**: themes live in `themes/` beside the exe, user ones included. `Chrome` (`ThemeChromeBg`)
   colors the window, menu bar, project tab strip, status bar and unselected project and sub-tabs a shade
   apart from `Panel`; the
