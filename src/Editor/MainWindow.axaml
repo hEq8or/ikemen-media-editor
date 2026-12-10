@@ -291,7 +291,7 @@
               <Grid Grid.Row="1" x:Name="SpriteListBody">
                 <Grid.RowDefinitions>
                   <RowDefinition Height="Auto" />
-                  <RowDefinition Height="*" MinHeight="80" />
+                  <RowDefinition Height="*" MinHeight="44" />
                   <RowDefinition Height="Auto" />
                 </Grid.RowDefinitions>
                 <Grid Grid.Row="0" ColumnDefinitions="*,Auto" Margin="0,0,0,6">
@@ -1235,7 +1235,7 @@
               <Grid Grid.Row="1" x:Name="ActionListBody">
                 <!-- The list takes all the height; the buttons only what they need. -->
                 <Grid.RowDefinitions>
-                  <RowDefinition Height="*" MinHeight="120" />
+                  <RowDefinition Height="*" MinHeight="100" />
                   <RowDefinition Height="Auto" />
                 </Grid.RowDefinitions>
                 <Grid Grid.Row="0" RowDefinitions="Auto,Auto,*" Grid.IsSharedSizeScope="True">
@@ -1413,9 +1413,9 @@
               </Grid>
               <Grid Grid.Row="1" x:Name="FramePanelBody">
                 <Grid.RowDefinitions>
-                  <RowDefinition Height="1.4*" MinHeight="160" />
+                  <RowDefinition Height="1.4*" MinHeight="80" />
                   <RowDefinition Height="{DynamicResource PanelSeparatorTrack}" />
-                  <RowDefinition Height="1*" MinHeight="220" />
+                  <RowDefinition Height="1*" MinHeight="100" />
                 </Grid.RowDefinitions>
 
               <DockPanel Grid.Row="0">
