@@ -400,7 +400,7 @@ public sealed class Settings
         public double? AnimFramePanelWidth { get; set; }
         public double? SoundsListWidth { get; set; }
         public double? SoundsWaveformHeight { get; set; }
-        /// <summary>Reset Panel Sizes: narrowest a fitted side panel gets, in pixels.</summary>
+        /// <summary>Narrowest a side panel gets, in pixels, whether fitted, dragged or restored.</summary>
         public double PanelFitMinWidth { get; set; } = DefaultPanelFitMinWidth;
         /// <summary>Reset Panel Sizes: widest a fitted side panel gets, as a percentage of its tab.</summary>
         public double PanelFitMaxPercent { get; set; } = DefaultPanelFitMaxPercent;
