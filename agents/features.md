@@ -27,7 +27,10 @@ and constraints that are easy to miss when reading one code path in isolation.
   `UiProjectTabButtonSize` and its icon size, rescaled with the font in `ApplyUiScale`). The
   menu bar's height is Fluent's fixed 32px and a project tab is as tall as its 22px close
   button, so without these neither strip shrank when the Font scale went below 100%, while
-  the sub-tab headers did.
+  the sub-tab headers did. The buttons' drawn marks stretch to fill their scaled box
+  (`Stretch="Uniform"` on the `projectTabButton` Path style): a Path's default `Stretch`
+  is `None`, which draws the geometry unscaled from the box's top-left corner, so above
+  100% the ✕ and + marks sat in the corner of their buttons instead of the center.
 - **Recovery with tabs**: each snapshot records its tab, order and name, and closing or
   discarding a tab's work drops only that tab's snapshots. Restore rebuilds one tab per
   group; older untabbed snapshots restore into one tab.
