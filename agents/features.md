@@ -1019,7 +1019,12 @@ and constraints that are easy to miss when reading one code path in isolation.
   size it picked up while the dialog was being built, which can be stale. The dialog's own
   size settles only as it opens (each label's size change fires before it does), so the rows
   align once more on `Opened`; before that, a dialog opened at a larger Font size kept the
-  width measured at the default size and its fields sat over the labels.
+  width measured at the default size and its fields sat over the labels. A label also
+  measures narrower until its page has been shown: the glyph typeface behind the shared
+  font family resolves fully only once the labels are presented, and no property change
+  follows when that happens, so the rows align again after a tab change settles, and the
+  settled width only grows at a given font size (a hidden page measures under its rendered
+  width, so a later recompute must not unlearn what a shown page settled).
 - **Themes**: themes live in `themes/` beside the exe, user ones included. `Chrome` (`ThemeChromeBg`)
   colors the window, menu bar, project tab strip, status bar and unselected project and sub-tabs a shade
   apart from `Panel`; the
