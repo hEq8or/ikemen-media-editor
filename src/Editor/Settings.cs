@@ -399,6 +399,8 @@ public sealed class Settings
         public double? AnimActionsWidth { get; set; }
         public double? AnimFramePanelWidth { get; set; }
         public double? SoundsListWidth { get; set; }
+        /// <summary>Old pixel height of the waveform row. The row is star-sized now, so a saved
+        /// value is ignored on load and cleared on save.</summary>
         public double? SoundsWaveformHeight { get; set; }
         /// <summary>Reset Panel Sizes: narrowest a fitted side panel gets, in pixels.</summary>
         public double PanelFitMinWidth { get; set; } = DefaultPanelFitMinWidth;

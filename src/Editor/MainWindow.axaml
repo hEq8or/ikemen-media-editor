@@ -1938,7 +1938,7 @@
           <Grid Grid.Column="2" x:Name="SoundRightGrid">
             <Grid.RowDefinitions>
               <RowDefinition Height="Auto" />
-              <RowDefinition Height="180" />
+              <RowDefinition Height="0.72*" MinHeight="96" />
               <RowDefinition Height="{DynamicResource PanelSeparatorTrack}" />
               <RowDefinition Height="*" />
             </Grid.RowDefinitions>

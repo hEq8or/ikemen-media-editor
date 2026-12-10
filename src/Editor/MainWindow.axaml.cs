@@ -2073,7 +2073,7 @@ public partial class MainWindow : Window
             case 3: // Sounds
                 grid = SoundsGrid;
                 Reset(SoundsGrid, new GridLength(280), splitter, star);
-                SoundRightGrid.RowDefinitions[1].Height = new GridLength(180); // waveform panel, as in the XAML
+                SoundRightGrid.RowDefinitions[1].Height = new GridLength(0.72, GridUnitType.Star); // waveform panel, as in the XAML
                 SoundRightGrid.RowDefinitions[2].Height = splitter;
                 bodies.Add((SoundListBody, SoundListToggle, SoundListLabel, "◀"));
                 SoundsSplitter.IsEnabled = true;
@@ -2165,7 +2165,9 @@ public partial class MainWindow : Window
         Restore(AnimationsGrid, 0, _settings.Layout.AnimActionsWidth);
         Restore(AnimationsGrid, 4, _settings.Layout.AnimFramePanelWidth);
         Restore(SoundsGrid, 0, _settings.Layout.SoundsListWidth);
-        if (_settings.Layout.SoundsWaveformHeight is { } i) SoundRightGrid.RowDefinitions[1].Height = new GridLength(i);
+        // The waveform row is star-sized, so a saved pixel height is ignored:
+        // restoring one would pin the row and push the playback buttons out
+        // of a short window again.
     }
 
     /// <summary>Records whatever the panels are currently sized to, so it survives a restart.</summary>
@@ -2184,7 +2186,7 @@ public partial class MainWindow : Window
         _settings.Layout.AnimFramePanelWidth = Width(AnimationsGrid, 4);
         _settings.Layout.SoundsListWidth = Width(SoundsGrid, 0);
         SaveFloatPlacements();
-        _settings.Layout.SoundsWaveformHeight = SoundRightGrid.RowDefinitions[1].Height.Value;
+        _settings.Layout.SoundsWaveformHeight = null; // star-sized now; forget the old pixel height
     }
 
     // Width a collapsed side panel shrinks to — just enough for the toggle button.
