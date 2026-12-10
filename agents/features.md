@@ -23,6 +23,11 @@ and constraints that are easy to miss when reading one code path in isolation.
   and restores each sub-tab's state plus the canvas zoom and pan. Closing a tab or quitting
   asks Save/Discard/Cancel per tab and runs that tab's Save All; a failed save stops the
   close. Onion pins are per tab and unsaved; clipboards are per window, so they cross tabs.
+- **Menu bar and project-tab strip heights**: both follow the Font scale (`UiMenuBarHeight`,
+  `UiProjectTabButtonSize` and its icon size, rescaled with the font in `ApplyUiScale`). The
+  menu bar's height is Fluent's fixed 32px and a project tab is as tall as its 22px close
+  button, so without these neither strip shrank when the Font scale went below 100%, while
+  the sub-tab headers did.
 - **Recovery with tabs**: each snapshot records its tab, order and name, and closing or
   discarding a tab's work drops only that tab's snapshots. Restore rebuilds one tab per
   group; older untabbed snapshots restore into one tab.
