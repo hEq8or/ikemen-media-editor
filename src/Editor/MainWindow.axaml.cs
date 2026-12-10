@@ -2058,6 +2058,11 @@ public partial class MainWindow : Window
                 grid.ColumnDefinitions[i].Width = widths[i];
         }
 
+        void MinWidths(Grid g, params int[] columns)
+        {
+            foreach (int c in columns) g.ColumnDefinitions[c].MinWidth = SidePanelMinWidth;
+        }
+
         var star = new GridLength(1, GridUnitType.Star);
         double separatorWidth = Settings.Checked(nameof(Settings.AppearanceSection.PanelSeparatorWidth), _settings.Appearance.PanelSeparatorWidth,
             Settings.DefaultPanelSeparatorWidth, v => v >= 1 && v <= Settings.DefaultPanelSeparatorWidthMax);
@@ -2070,6 +2075,8 @@ public partial class MainWindow : Window
         {
             case 0: // Sprites
                 grid = SpritesGrid;
+                MinWidths(SpritesGrid, 0, 4);
+                MinWidths(SpriteCenterGrid, 2);
                 Reset(SpritesGrid, new GridLength(300), splitter, star, splitter, new GridLength(300));
                 SpritePaletteSections.RowDefinitions[0].Height = GridLength.Auto;
                 SpritePaletteSections.RowDefinitions[1].Height = splitter;
@@ -2094,6 +2101,7 @@ public partial class MainWindow : Window
                 break;
             case 1: // Palettes
                 grid = PalettesGrid;
+                MinWidths(PalettesGrid, 0, 4);
                 Reset(PalettesGrid, new GridLength(220), splitter, star, splitter, star);
                 PaletteSwatchEditorGrid.RowDefinitions[0].Height = star;
                 PaletteSwatchEditorGrid.RowDefinitions[1].Height = splitter;
@@ -2115,6 +2123,7 @@ public partial class MainWindow : Window
                 break;
             case 2: // Animations
                 grid = AnimationsGrid;
+                MinWidths(AnimationsGrid, 0, 4);
                 Reset(AnimationsGrid, new GridLength(250), splitter, star, splitter, new GridLength(480)); // as in the XAML
                 AnimationsGrid.RowDefinitions[1].Height = splitter;
                 FramePanelBody.RowDefinitions[1].Height = splitter;
@@ -2125,6 +2134,7 @@ public partial class MainWindow : Window
                 break;
             case 3: // Sounds
                 grid = SoundsGrid;
+                MinWidths(SoundsGrid, 0);
                 Reset(SoundsGrid, new GridLength(280), splitter, star);
                 SoundRightGrid.RowDefinitions[1].Height = new GridLength(180); // waveform panel, as in the XAML
                 SoundRightGrid.RowDefinitions[2].Height = splitter;
@@ -2198,7 +2208,7 @@ public partial class MainWindow : Window
             // Finite height so virtualised lists only realize the rows on screen, not every item.
             panel.Measure(new Size(double.PositiveInfinity, Math.Max(panel.Bounds.Height, 1)));
             foreach (var s in squeezed) s.Block.MaxWidth = s.MaxWidth;
-            double w = Math.Clamp(Math.Ceiling(panel.DesiredSize.Width), min, max);
+            double w = Math.Max(SidePanelMinWidth, Math.Clamp(Math.Ceiling(panel.DesiredSize.Width), min, max));
             grid.ColumnDefinitions[col].Width = new GridLength(w);
         }
     }
@@ -2206,15 +2216,31 @@ public partial class MainWindow : Window
     /// <summary>Applies any panel widths saved from a previous session; a side panel with none is fitted to its contents.</summary>
     private void RestorePanelSizes()
     {
+        // The side panels' columns, left and right, on every tab that has them.
+        foreach (var (grid, column) in new[]
+        {
+            (SpritesGrid, 0), (SpritesGrid, 4), (SpriteCenterGrid, 2),
+            (PalettesGrid, 0), (PalettesGrid, 4),
+            (AnimationsGrid, 0), (AnimationsGrid, 4),
+            (SoundsGrid, 0),
+        })
+        {
+            var def = grid.ColumnDefinitions[column];
+            _sidePanelColumns.Add(def);
+            def.MinWidth = SidePanelMinWidth;
+        }
+
         void Restore(Grid grid, int column, double? width)
         {
-            if (width is { } w) grid.ColumnDefinitions[column].Width = new GridLength(w);
+            // A width saved before the minimum existed (or a collapsed strip's 32)
+            // comes back at the minimum: the panel starts expanded, not squeezed.
+            if (width is { } w) grid.ColumnDefinitions[column].Width = new GridLength(Math.Max(w, SidePanelMinWidth));
             else PendPanelFit(grid, column);
         }
         Restore(SpritesGrid, 0, _settings.Layout.SpritesListWidth);
         Restore(SpritesGrid, 4, _settings.Layout.SpritesPaletteWidth);
         // The Paint column fits its contents (Auto) until dragged, so it has nothing to fit.
-        if (_settings.Layout.SpritesPaintWidth is { } paint) SpriteCenterGrid.ColumnDefinitions[2].Width = new GridLength(paint);
+        if (_settings.Layout.SpritesPaintWidth is { } paint) SpriteCenterGrid.ColumnDefinitions[2].Width = new GridLength(Math.Max(paint, SidePanelMinWidth));
         Restore(PalettesGrid, 0, _settings.Layout.PalettesListWidth);
         // PalettesGrid's right column is star-sized (the preview shares width
         // equally with the swatches and color editor), so it has no pixel
@@ -2247,6 +2273,19 @@ public partial class MainWindow : Window
     // Width a collapsed side panel shrinks to — just enough for the toggle button.
     private const double CollapsedPanelWidth = 32;
 
+    // Personal-build trial: an expanded side panel column is never narrower than
+    // this, so a panel can't be squeezed until its controls crush. The collapsed
+    // strip (CollapsedPanelWidth) and a floated panel's zeroed column are exempt:
+    // the funnels that enter those states clear the column's MinWidth and the
+    // ones that leave them restore it. Kept on its own branch so it can be
+    // dropped with a single revert.
+    private const double SidePanelMinWidth = 320;
+
+    // The columns the eight side panels live in. The float/dock funnel reaches
+    // columns without knowing which panel they belong to, so it tests membership
+    // here. Populated in RestorePanelSizes, before any panel can float.
+    private readonly HashSet<ColumnDefinition> _sidePanelColumns = new();
+
     // Remembers each panel's width from just before it collapsed, keyed by its body control.
     private readonly Dictionary<Control, GridLength> _preCollapseWidths = new();
 
@@ -2272,6 +2311,7 @@ public partial class MainWindow : Window
         if (body.IsVisible)
         {
             _preCollapseWidths[body] = col.Width;
+            col.MinWidth = 0; // the collapsed strip is exempt from the minimum
             col.Width = new GridLength(CollapsedPanelWidth);
             body.IsVisible = false;
             if (label is { } l) l.IsVisible = false;
@@ -2282,7 +2322,10 @@ public partial class MainWindow : Window
         }
         else
         {
-            col.Width = _preCollapseWidths.TryGetValue(body, out var w) ? w : expandedDefault;
+            var restored = _preCollapseWidths.TryGetValue(body, out var w) ? w : expandedDefault;
+            if (restored.IsAbsolute && restored.Value < SidePanelMinWidth) restored = new GridLength(SidePanelMinWidth);
+            col.MinWidth = SidePanelMinWidth;
+            col.Width = restored;
             body.IsVisible = true;
             if (label is { } l) l.IsVisible = true;
             foreach (var extra in headerExtras) extra.IsVisible = true;

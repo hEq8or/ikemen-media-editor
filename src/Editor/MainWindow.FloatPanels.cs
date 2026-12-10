@@ -109,7 +109,11 @@ public partial class MainWindow
         foreach (int c in new[] { col, separator })
             if (c < grid.ColumnDefinitions.Count) p.Columns.Add((grid.ColumnDefinitions[c], grid.ColumnDefinitions[c].Width));
         foreach (var (control, _) in p.Hidden) control.IsVisible = false;
-        foreach (var (column, _) in p.Columns) column.Width = new GridLength(0);
+        foreach (var (column, _) in p.Columns)
+        {
+            if (_sidePanelColumns.Contains(column)) column.MinWidth = 0; // zeroed while floated
+            column.Width = new GridLength(0);
+        }
 
         var window = new Window
         {
@@ -157,7 +161,16 @@ public partial class MainWindow
             Grid.SetRow(p.Body, p.DockRow);
             if (p.DockParent is { } dock) dock.Children.Insert(Math.Clamp(p.DockIndex, 0, dock.Children.Count), p.Body);
             foreach (var (control, visible) in p.Hidden) control.IsVisible = visible;
-            foreach (var (column, width) in p.Columns) column.Width = width;
+            foreach (var (column, stored) in p.Columns)
+            {
+                var width = stored;
+                if (_sidePanelColumns.Contains(column))
+                {
+                    column.MinWidth = SidePanelMinWidth;
+                    if (width.IsAbsolute && width.Value < SidePanelMinWidth) width = new GridLength(SidePanelMinWidth);
+                }
+                column.Width = width;
+            }
             p.Hidden.Clear();
             p.Columns.Clear();
             p.DockParent = null;
