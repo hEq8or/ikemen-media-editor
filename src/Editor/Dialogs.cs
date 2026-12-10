@@ -4694,6 +4694,14 @@ public static partial class Dialogs
         dialog.Closed += (_, _) => { closed = true; result.TrySetResult(null); };
 
         ready = true;
+        // The rows were aligned while the dialog was being built, when its font
+        // size still read as the default: the window's styled size settles only
+        // as the dialog opens, and each label's own size change fires before it
+        // does, so every recompute during the opening still measured at the
+        // default and a dialog opened at a larger Font size kept the built
+        // width, its fields sitting over the labels. Align once more now that
+        // the size has settled.
+        dialog.Opened += (_, _) => AlignRowLabels();
         dialog.ShowModal(owner);
         return result.Task;
     }
