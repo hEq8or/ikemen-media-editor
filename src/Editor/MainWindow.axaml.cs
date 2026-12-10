@@ -2097,6 +2097,7 @@ public partial class MainWindow : Window
                 PaletteRightBody.RowDefinitions[1].Height = splitter;
                 bodies.Add((PaletteListBody, PaletteListToggle, PaletteListLabel, "◀"));
                 bodies.Add((PaletteRightBody, PaletteRightToggle, PaletteRightLabel, "▶"));
+                FollowPaletteBox.IsVisible = true; // header extra: the loop below restores only bodies and labels
                 PalettesLeftSplitter.IsEnabled = PalettesRightSplitter.IsEnabled = true;
                 _settings.Layout.PalettesListWidth = null;
                 foreach (var view in new[] { BigSwatches, ScratchSwatches })
@@ -2240,12 +2241,16 @@ public partial class MainWindow : Window
 
     /// <summary>Folds a side panel to a thin strip, or restores it, via its toggle button.
     /// The header label hides with the body: the collapsed strip is too narrow to show it.
+    /// headerExtra is another header control that hides and returns with the label, for a
+    /// header that carries more than the label (the Sprite Preview's Follow palette box);
+    /// left visible, it would stick out of the strip.
     /// expandedDefault is what to restore to if there's no pre-collapse width on record —
     /// which happens after Reset Panel Sizes clears that record while something is
     /// collapsed; falling back to the panel's own *current* (collapsed) width there would
     /// make Restore a no-op, leaving the panel stuck invisible with no way back.</summary>
     private void ToggleSidePanel(Grid grid, int column, Control body, Button toggle,
-        GridSplitter splitter, Control? label, string collapsedGlyph, string expandedGlyph, GridLength expandedDefault)
+        GridSplitter splitter, Control? label, string collapsedGlyph, string expandedGlyph, GridLength expandedDefault,
+        Control? headerExtra = null)
     {
         var col = grid.ColumnDefinitions[column];
         if (body.IsVisible)
@@ -2254,6 +2259,7 @@ public partial class MainWindow : Window
             col.Width = new GridLength(CollapsedPanelWidth);
             body.IsVisible = false;
             if (label is { } l) l.IsVisible = false;
+            if (headerExtra is { } extra) extra.IsVisible = false;
             splitter.IsEnabled = false;
             toggle.Content = expandedGlyph;
         }
@@ -2262,6 +2268,7 @@ public partial class MainWindow : Window
             col.Width = _preCollapseWidths.TryGetValue(body, out var w) ? w : expandedDefault;
             body.IsVisible = true;
             if (label is { } l) l.IsVisible = true;
+            if (headerExtra is { } extra) extra.IsVisible = true;
             splitter.IsEnabled = true;
             toggle.Content = collapsedGlyph;
         }
@@ -2298,7 +2305,7 @@ public partial class MainWindow : Window
         ToggleSidePanel(PalettesGrid, 0, PaletteListBody, PaletteListToggle, PalettesLeftSplitter, PaletteListLabel, "\u25C0", "\u25B6", new GridLength(220));
 
     private void OnTogglePaletteRightPanel(object? sender, RoutedEventArgs e) =>
-        ToggleSidePanel(PalettesGrid, 4, PaletteRightBody, PaletteRightToggle, PalettesRightSplitter, PaletteRightLabel, "\u25B6", "\u25C0", new GridLength(1, GridUnitType.Star));
+        ToggleSidePanel(PalettesGrid, 4, PaletteRightBody, PaletteRightToggle, PalettesRightSplitter, PaletteRightLabel, "\u25B6", "\u25C0", new GridLength(1, GridUnitType.Star), FollowPaletteBox);
 
     private void OnToggleActionListPanel(object? sender, RoutedEventArgs e) =>
         ToggleSidePanel(AnimationsGrid, 0, ActionListBody, ActionListToggle, AnimLeftSplitter, ActionListLabel, "\u25C0", "\u25B6", new GridLength(250));
