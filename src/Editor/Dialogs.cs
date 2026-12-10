@@ -4380,6 +4380,8 @@ public static partial class Dialogs
                 widest = Math.Max(widest, text.Width);
             }
             double width = Math.Ceiling(widest);
+            if (AcTrace.Enabled)
+                AcTrace.Append($"ALIGN dlgFont={scaleWindow?.FontSize} widest={widest:F2} width={width} labels={rowLabels.Count} label0Font={(rowLabels.Count > 0 ? rowLabels[0].FontSize : -1)} label0Family={(rowLabels.Count > 0 ? rowLabels[0].FontFamily.Name : "-")}");
             foreach (var label in rowLabels) label.Width = width;
         }
 
@@ -4614,6 +4616,8 @@ public static partial class Dialogs
         // on a page are clipped (verified: Appearance at 200% lost its two checkboxes).
         refreshPageSizes = () =>
         {
+            if (AcTrace.Enabled)
+                AcTrace.Append("REFRESHPAGESIZES");
             try
             {
                 double w = 0, h = 0;
@@ -4697,6 +4701,32 @@ public static partial class Dialogs
         // width, its fields sitting over the labels. Align once more now that
         // the size has settled.
         dialog.Opened += (_, _) => AlignRowLabels();
+        if (AcTrace.Mode == "manual")
+        {
+            // TEMP HARNESS (candidate ac): with IKEMEN_AC=manual, dump the field state
+            // after every value change (debounced in AcTrace), so a manual repro with a
+            // real keyboard and mouse is captured even though nothing is scripted.
+            var hooked = new HashSet<NumericUpDown>();
+            void HookNumericFields()
+            {
+                foreach (var n in dialog.GetVisualDescendants().OfType<NumericUpDown>())
+                    if (hooked.Add(n))
+                        n.ValueChanged += (_, _) => AcTrace.ScheduleDump(dialog, "value changed");
+            }
+            dialog.Opened += (_, _) =>
+            {
+                AcTrace.Append($"=== AC MANUAL TRACE: Preferences opened {DateTime.Now:yyyy-MM-dd HH:mm:ss} ===");
+                HookNumericFields();
+                AcTrace.Dump("OPEN", dialog);
+            };
+            preferenceTabs.SelectionChanged += (_, _) =>
+                Avalonia.Threading.Dispatcher.UIThread.Post(() =>
+                {
+                    HookNumericFields();
+                    AcTrace.ScheduleDump(dialog, "tab changed");
+                }, Avalonia.Threading.DispatcherPriority.Background);
+            dialog.Closed += (_, _) => AcTrace.Append("=== AC MANUAL TRACE: Preferences closed ===");
+        }
         dialog.ShowModal(owner);
         return result.Task;
     }
@@ -5295,5 +5325,108 @@ public static partial class Dialogs
 
         dialog.ShowModal(owner);
         return result.Task;
+    }
+}
+
+/// <summary>TEMP HARNESS (candidate ac): shared state dump for the throwaway diagnostic
+/// build on branch my/ac-harness. Inert unless the IKEMEN_AC environment variable is set:
+/// "1" selects the scripted drive in MainWindow, "manual" selects trace-only capture for a
+/// manual repro. Everything lands in ac-results.txt beside the exe. Never merged.</summary>
+internal static class AcTrace
+{
+    public static readonly string? Mode = Environment.GetEnvironmentVariable("IKEMEN_AC") switch
+    {
+        "1" => "script",
+        "manual" => "manual",
+        _ => null,
+    };
+
+    public static bool Enabled => Mode is not null;
+
+    private static readonly string Dir = AppContext.BaseDirectory;
+    public static string ResultsPath => Path.Combine(Dir, "ac-results.txt");
+
+    private static readonly object Gate = new();
+    private static int _shotSeq;
+
+    public static void Append(string line)
+    {
+        try
+        {
+            lock (Gate) File.AppendAllText(ResultsPath, line + "\n");
+        }
+        catch { }
+    }
+
+    public static List<(TextBlock Label, Control Field)> Rows(Window dlg)
+    {
+        var rows = new List<(TextBlock, Control)>();
+        var tabs = dlg.GetVisualDescendants().OfType<TabControl>().FirstOrDefault();
+        if (tabs?.SelectedItem is TabItem { Content: Control page })
+            foreach (var g in page.GetVisualDescendants().OfType<Grid>())
+                if (g.Children.Count == 2 && g.Children[0] is TextBlock t && g.Children[1] is Control c)
+                    rows.Add((t, c));
+        return rows;
+    }
+
+    public static string Snapshot(Window dlg) => string.Join(";", Rows(dlg).Select(r => $"{r.Label.Width:F1}@{Avalonia.VisualExtensions.TranslatePoint(r.Field, new Avalonia.Point(0, 0), dlg)?.X:F1}"));
+
+    public static NumericUpDown? Field(Window dlg, string prefix)
+    {
+        foreach (var (label, field) in Rows(dlg))
+            if (label.Text?.StartsWith(prefix) == true && field is NumericUpDown n) return n;
+        return null;
+    }
+
+    public static void Dump(string tag, Window dlg)
+    {
+        try
+        {
+            Append($"DUMP {tag} dlgFont={dlg.FontSize} dlgW={dlg.Bounds.Width:F1} renderScaling={dlg.RenderScaling:F2}");
+            foreach (var (label, field) in Rows(dlg))
+            {
+                var tf = new Typeface(label.FontFamily, label.FontStyle, label.FontWeight, label.FontStretch);
+                var ft = new FormattedText(label.Text ?? "", CultureInfo.InvariantCulture, FlowDirection.LeftToRight, tf, dlg.FontSize, Brushes.Black);
+                string inner = "";
+                if (field is NumericUpDown nud)
+                {
+                    var tb = nud.GetVisualDescendants().OfType<TextBox>().FirstOrDefault();
+                    var sv = nud.GetVisualDescendants().OfType<ScrollViewer>().FirstOrDefault();
+                    if (tb is not null)
+                        inner = $" innerTextAlign={tb.TextAlignment} tbW={tb.Bounds.Width:F1} nudW={nud.Bounds.Width:F1} svOff={(sv is null ? -1 : sv.Offset.X):F1} svExt={(sv is null ? -1 : sv.Extent.Width):F1} svView={(sv is null ? -1 : sv.Viewport.Width):F1} tbFocused={tb.IsFocused}";
+                }
+                Append($"  [{label.Text}] labelW={label.Width:F1} labelFont={label.FontSize} truthAtDlgFont={ft.Width:F2} fieldX={Avalonia.VisualExtensions.TranslatePoint(field, new Avalonia.Point(0, 0), dlg)?.X:F1} fieldType={field.GetType().Name}{inner}");
+            }
+            try
+            {
+                var px = new Avalonia.PixelSize((int)dlg.Bounds.Width * 2, (int)dlg.Bounds.Height * 2);
+                using var rtb = new RenderTargetBitmap(px, new Avalonia.Vector(192, 192));
+                rtb.Render(dlg);
+                int seq = System.Threading.Interlocked.Increment(ref _shotSeq);
+                rtb.Save(Path.Combine(Dir, $"ac-shot-{tag.Split(' ')[0]}-{seq}.png"));
+            }
+            catch (Exception ex) { Append("  SHOT FAILED " + ex.Message); }
+        }
+        catch (Exception ex) { Append("DUMP FAILED " + ex); }
+    }
+
+    private static CancellationTokenSource? _pending;
+
+    /// <summary>Coalesced dump for manual mode: a burst of value changes settles into one
+    /// dump, taken once the dialog layout has had a moment to follow the change.</summary>
+    public static void ScheduleDump(Window dlg, string reason)
+    {
+        if (Mode != "manual") return;
+        _pending?.Cancel();
+        var cts = _pending = new CancellationTokenSource();
+        _ = Task.Run(async () =>
+        {
+            try { await Task.Delay(700, cts.Token); }
+            catch (TaskCanceledException) { return; }
+            Avalonia.Threading.Dispatcher.UIThread.Post(() =>
+            {
+                if (dlg.IsVisible) Dump("AUTO " + reason, dlg);
+            });
+        });
     }
 }

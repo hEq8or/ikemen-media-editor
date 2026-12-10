@@ -1101,6 +1101,126 @@ public partial class MainWindow : Window
         SyncUndoMenu();
         SyncSaveMenu();
         StartRecoveryTimer();
+        if (AcTrace.Mode == "script") _ = AcDriveAsync();
+    }
+
+    // TEMP HARNESS (candidate ac): throwaway diagnostic build, gated by the IKEMEN_AC
+    // environment variable. "1" runs the scripted Preferences drive below and then exits;
+    // "manual" skips the drive and only traces (see Dialogs.cs and AcTrace). Never merged.
+    private async Task AcDriveAsync()
+    {
+        void Mark(string s) => AcTrace.Append("=== " + s);
+        async Task SettleAsync(Window dlg)
+        {
+            string prev = "";
+            for (int i = 0; i < 50; i++)
+            {
+                await Task.Delay(120);
+                string cur = AcTrace.Snapshot(dlg);
+                if (cur == prev && i >= 3) break;
+                prev = cur;
+            }
+        }
+        async Task<Window?> WaitDialog()
+        {
+            for (int i = 0; i < 60; i++)
+            {
+                await Task.Delay(200);
+                if (Application.Current?.ApplicationLifetime is Avalonia.Controls.ApplicationLifetimes.IClassicDesktopStyleApplicationLifetime lt)
+                    foreach (var w in lt.Windows) if (w.Title == "Preferences") return w;
+            }
+            return null;
+        }
+        async Task FlushAsync(Window dlg)
+        {
+            await SettleAsync(dlg);
+            await Dispatcher.UIThread.InvokeAsync(() => { }, DispatcherPriority.Background);
+            await Dispatcher.UIThread.InvokeAsync(() => { }, DispatcherPriority.Background);
+            await Task.Delay(400);
+            await SettleAsync(dlg);
+        }
+        AcTrace.Append($"=== AC HARNESS RUN (script) {DateTime.Now:yyyy-MM-dd HH:mm:ss} ===");
+        try
+        {
+            await Task.Delay(1500);
+            // Phase 1: seed saved settings Font=200 / Button=100 via OK.
+            _ = OpenPreferences("Appearance");
+            var dlg = await WaitDialog();
+            if (dlg is null) { Mark("NO DIALOG (seed)"); }
+            else
+            {
+                await FlushAsync(dlg);
+                var f0 = AcTrace.Field(dlg, "Font size");
+                var b0 = AcTrace.Field(dlg, "Button size");
+                if (f0 is not null) f0.Value = 200m;
+                if (b0 is not null) b0.Value = 100m;
+                await FlushAsync(dlg);
+                var ok0 = dlg.GetVisualDescendants().OfType<Button>().FirstOrDefault(b => b.Content as string == "OK");
+                ok0?.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                await Task.Delay(1200);
+            }
+            // Phase 2: the user's sequence.
+            _ = OpenPreferences("Appearance");
+            dlg = await WaitDialog();
+            if (dlg is null) { Mark("NO DIALOG"); }
+            else
+            {
+                await FlushAsync(dlg);
+                AcTrace.Dump("P0 open F200 B100 (saved)", dlg);
+                var button = AcTrace.Field(dlg, "Button size");
+                var font = AcTrace.Field(dlg, "Font size");
+                Mark($"SET Font=100 (was {font?.Value})");
+                if (font is not null) font.Value = 100m;
+                await FlushAsync(dlg);
+                AcTrace.Dump("P1 font100-insession", dlg);
+                Mark($"SET Button=105 via Value (was {button?.Value})");
+                if (button is not null) button.Value = 105m;
+                await FlushAsync(dlg);
+                AcTrace.Dump("P2 button105", dlg);
+                // Spinner-click path: click PART_IncreaseButton by name (increment is 5).
+                Mark("SPINNER click PART_IncreaseButton once (105 -> 110)");
+                if (button is not null)
+                {
+                    var inc = button.GetVisualDescendants().OfType<RepeatButton>().FirstOrDefault(b => b.Name == "PART_IncreaseButton");
+                    Mark($"increase button found: {inc is not null}");
+                    if (inc is not null)
+                    {
+                        inc.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                        await Task.Delay(400);
+                        Mark($"  value after click: {button.Value}");
+                    }
+                }
+                await FlushAsync(dlg);
+                AcTrace.Dump("P3 spinner110", dlg);
+                Mark("KEYSTROKES in Button: 1, 11, 110 with focus, commit by focusing Font field");
+                if (button is not null && font is not null)
+                {
+                    button.Focus();
+                    await Task.Delay(300);
+                    button.Text = "1";
+                    await Task.Delay(500);
+                    Mark($"  after Text=1: Value={button.Value}");
+                    button.Text = "11";
+                    await Task.Delay(500);
+                    Mark($"  after Text=11: Value={button.Value}");
+                    button.Text = "110";
+                    await Task.Delay(500);
+                    Mark($"  after Text=110: Value={button.Value}");
+                    font.Focus();
+                }
+                await FlushAsync(dlg);
+                AcTrace.Dump("P4 keystrokes B110", dlg);
+                var cancel = dlg.GetVisualDescendants().OfType<Button>().FirstOrDefault(b => b.Content as string == "Cancel");
+                cancel?.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                await Task.Delay(600);
+            }
+        }
+        catch (Exception ex) { Mark("ERROR " + ex); }
+        AcTrace.Append("=== AC HARNESS RUN END ===");
+        Dispatcher.UIThread.Post(() =>
+        {
+            if (Application.Current?.ApplicationLifetime is Avalonia.Controls.ApplicationLifetimes.IClassicDesktopStyleApplicationLifetime lt2) lt2.Shutdown();
+        });
     }
 
     // ---- undo -------------------------------------------------------------
