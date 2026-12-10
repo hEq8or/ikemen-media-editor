@@ -2102,6 +2102,7 @@ public partial class MainWindow : Window
             case 1: // Palettes
                 grid = PalettesGrid;
                 MinWidths(PalettesGrid, 0, 4);
+                MinWidths(PaletteSwatchEditorGrid, 0, 2);
                 Reset(PalettesGrid, new GridLength(220), splitter, star, splitter, star);
                 PaletteSwatchEditorGrid.RowDefinitions[0].Height = star;
                 PaletteSwatchEditorGrid.RowDefinitions[1].Height = splitter;
@@ -2230,6 +2231,15 @@ public partial class MainWindow : Window
             def.MinWidth = SidePanelMinWidth;
         }
 
+        // The Palettes center is a grid of its own: Current Palette over Scratch
+        // on one side of a splitter, Pending Changes on the other. Neither side
+        // is a side panel, but the trial's floor applies to them too — they are
+        // columns the splitter resizes the same way, and unfloored they squeeze
+        // to nothing. They never collapse or float, so they stay out of
+        // _sidePanelColumns (that set serves the float funnel).
+        PaletteSwatchEditorGrid.ColumnDefinitions[0].MinWidth = SidePanelMinWidth;
+        PaletteSwatchEditorGrid.ColumnDefinitions[2].MinWidth = SidePanelMinWidth;
+
         void Restore(Grid grid, int column, double? width)
         {
             // A width saved before the minimum existed (or a collapsed strip's 32)
@@ -2274,7 +2284,8 @@ public partial class MainWindow : Window
     private const double CollapsedPanelWidth = 32;
 
     // Personal-build trial: an expanded side panel column is never narrower than
-    // this, so a panel can't be squeezed until its controls crush. The collapsed
+    // this, so a panel can't be squeezed until its controls crush. The Palettes
+    // center's two columns (swatches / Pending Changes) carry the same floor. The collapsed
     // strip (CollapsedPanelWidth) and a floated panel's zeroed column are exempt:
     // the funnels that enter those states clear the column's MinWidth and the
     // ones that leave them restore it. Kept on its own branch so it can be
