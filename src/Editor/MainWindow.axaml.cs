@@ -304,6 +304,7 @@ public partial class MainWindow : Window
         // squeezed under its neighbour.
         _uiFontScale = font;
         MinWidth = Math.Max(BaseMinWidth * font, PanelsMinWidth());
+        UpdateCenterColumnMinWidths();
         MinHeight = BaseMinHeight * font;
 
         foreach (int size in UiFontSizes) r[$"UiFont{size}"] = size * font;
@@ -2170,6 +2171,7 @@ public partial class MainWindow : Window
 
         // A reset should stick, not just look reset until the saved sizes get
         // re-applied on the next launch.
+        UpdateCenterColumnMinWidths(); // the reset minimums above feed the centers' floors
         _settings.Save();
 
         // Fixed widths above are the fallback; fit this tab's panels once laid out.
@@ -2315,7 +2317,67 @@ public partial class MainWindow : Window
 
     /// <summary>Recomputes the window's minimum width from the last applied font
     /// scale: the font-scaled base or the panels' requirement, whichever is larger.</summary>
-    private void UpdateWindowMinWidth() => MinWidth = Math.Max(BaseMinWidth * _uiFontScale, PanelsMinWidth());
+    private void UpdateWindowMinWidth()
+    {
+        MinWidth = Math.Max(BaseMinWidth * _uiFontScale, PanelsMinWidth());
+        UpdateCenterColumnMinWidths();
+    }
+
+    /// <summary>The Sprites Paint column's effective width in the layout: nothing
+    /// while floated, the strip while folded, its pixel width once dragged, and
+    /// its natural width while Auto — measured, an Auto column keeps that width
+    /// under squeeze and slides under the palette panel instead of shrinking,
+    /// so it counts at that width rather than the floor. The width is
+    /// font-driven, so it is measured when it hasn't been laid out yet.</summary>
+    private double PaintColumnWidth()
+    {
+        double floor = SidePanelMinWidth;
+        if (SpriteCenterGrid is null || PaintPanelHost is null) return floor;
+        var col = SpriteCenterGrid.ColumnDefinitions[2];
+        if (col.MinWidth == 0 && col.Width.IsAbsolute)
+        {
+            if (col.Width.Value == 0) return 0; // floated
+            if (col.Width.Value == CollapsedPanelWidth) return CollapsedPanelWidth; // folded
+        }
+        if (col.Width.IsAbsolute) return Math.Max(col.Width.Value, floor);
+        double natural = PaintPanelHost.Bounds.Width;
+        if (natural <= 0)
+        {
+            PaintPanelHost.Measure(new Size(double.PositiveInfinity, Math.Max(PaintPanelHost.Bounds.Height, 1)));
+            natural = PaintPanelHost.DesiredSize.Width;
+        }
+        return Math.Max(natural, floor);
+    }
+
+    /// <summary>Keeps the two nested centers wide enough for the floored columns
+    /// inside them, so those columns are protected by the grids themselves and
+    /// not only by the window minimum. That minimum is the first line of
+    /// defense, but an environment can defeat it — a screen narrower than the
+    /// minimum leaves a maximized window smaller than it — and then the squeeze
+    /// lands on the plain star centers: the Palettes center's inner grid
+    /// overflows its cell and the preview paints over Pending Changes, and the
+    /// Sprites center's Paint column slides under the palette panel. Deriving
+    /// each center's minimum from the same live values the window derivation
+    /// uses (the inner columns' own minimums and the track between them, the
+    /// Paint column's effective width) makes the neighbor yield instead: the
+    /// preview and the canvas are viewports and take the squeeze. Refreshed
+    /// wherever the window minimum is — scale changes, restores, fits, folds —
+    /// and, like it, a splitter drag's result catches up at the next of those.</summary>
+    private void UpdateCenterColumnMinWidths()
+    {
+        if (PalettesGrid is not null && PaletteSwatchEditorGrid is not null)
+        {
+            var inner = PaletteSwatchEditorGrid.ColumnDefinitions;
+            double track = inner[1].Width.IsAbsolute ? inner[1].Width.Value : 0;
+            PalettesGrid.ColumnDefinitions[2].MinWidth = inner[0].MinWidth + track + inner[2].MinWidth;
+        }
+        if (SpritesGrid is not null && SpriteCenterGrid is not null)
+        {
+            var center = SpriteCenterGrid.ColumnDefinitions;
+            double track = center[1].Width.IsAbsolute ? center[1].Width.Value : 0;
+            SpritesGrid.ColumnDefinitions[2].MinWidth = track + PaintColumnWidth();
+        }
+    }
 
     /// <summary>The narrowest window at which every tab's panels still fit:
     /// no side panel under its floor, and no floored column covered by the
@@ -2364,33 +2426,10 @@ public partial class MainWindow : Window
             return space;
         }
 
-        // The Paint column is Auto: measured, it keeps its natural width under
-        // squeeze and slides under the palette panel instead of shrinking, so
-        // it counts at that width rather than the floor. The width is
-        // font-driven, so it is measured when it hasn't been laid out yet.
-        double Paint()
-        {
-            if (SpriteCenterGrid is null || PaintPanelHost is null) return floor;
-            var col = SpriteCenterGrid.ColumnDefinitions[2];
-            if (col.MinWidth == 0 && col.Width.IsAbsolute)
-            {
-                if (col.Width.Value == 0) return 0; // floated
-                if (col.Width.Value == CollapsedPanelWidth) return CollapsedPanelWidth; // folded
-            }
-            if (col.Width.IsAbsolute) return Math.Max(col.Width.Value, floor);
-            double natural = PaintPanelHost.Bounds.Width;
-            if (natural <= 0)
-            {
-                PaintPanelHost.Measure(new Size(double.PositiveInfinity, Math.Max(PaintPanelHost.Bounds.Height, 1)));
-                natural = PaintPanelHost.DesiredSize.Width;
-            }
-            return Math.Max(natural, floor);
-        }
-
         // Sprites: list | canvas + Paint | palette. The canvas is a scrollable
         // viewport and needs no width of its own; the Paint column does.
         double sprites = Side(SpritesGrid?.ColumnDefinitions[0]) + sep
-            + StarSpace((1, sep + Paint()))
+            + StarSpace((1, sep + PaintColumnWidth()))
             + sep + Side(SpritesGrid?.ColumnDefinitions[4]);
 
         // Palettes: list | Current Palette + Pending Changes | preview. The
