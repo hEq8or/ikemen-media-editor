@@ -106,7 +106,9 @@ and constraints that are easy to miss when reading one code path in isolation.
   standalone-bar arrangement, synced by `SyncOnionScroll` / `SyncAnimOnionScroll`), so the
   bar never covers the controls. The strip is laid out only while the bar is in it: in
   auto-hide mode it collapses when the row fits, and with auto-hide off the bar and its
-  strip stay resident.
+  strip stay resident. The strip's bar thins and expands like the other bars (its layout
+  height is the full bar height either way, so nothing moves); it carries the
+  `onionScrollBar` class so `KeepScrollBarsExpanded` keeps it full width with the rest.
 - **Debug mode**: with Debug off, saving clamps group/number to 0–65535 and axes to signed
   16-bit range, with a warning. Debug on preserves the old wrapping.
 - **Undo**: multi-item operations are one step, adjacent Clsn reposition edits on the same

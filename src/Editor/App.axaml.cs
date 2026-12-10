@@ -40,6 +40,10 @@ public partial class App : Application
         var bars = new Style(x => x.OfType<CanvasScrollBars>().Descendant().OfType<ScrollBar>());
         bars.Setters.Add(new Setter(ScrollBar.AllowAutoHideProperty, false));
         Styles.Add(bars);
+        // Neither are the onion skin bars' strip scroll bars; they carry the onionScrollBar class.
+        var onion = new Style(x => x.OfType<ScrollBar>().Class("onionScrollBar"));
+        onion.Setters.Add(new Setter(ScrollBar.AllowAutoHideProperty, false));
+        Styles.Add(onion);
     }
 
     /// <summary>With a number highlighted, Down only drops the highlight and Up already steps. Dropping it first makes Down step on the first press too.</summary>
