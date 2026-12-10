@@ -4362,7 +4362,12 @@ public static partial class Dialogs
         // at larger fonts. The row labels therefore share one width: the widest
         // label in the dialog, floored at the column minimum. Recomputed whenever
         // a label's font size changes, so a preview that rescales the UI realigns
-        // the fields in step.
+        // the fields in step. The measure reads the dialog's font size, not each
+        // label's own: a label on a page that has not been shown yet still reports
+        // the font size it picked up while the dialog was being built, so its own
+        // size can be stale, and a width settled on it kept the fields shifted
+        // until that page was first opened and a recompute happened to follow.
+        Window? scaleWindow = null;
         var rowLabels = new List<TextBlock>();
         void AlignRowLabels()
         {
@@ -4371,7 +4376,7 @@ public static partial class Dialogs
             {
                 var typeface = new Typeface(label.FontFamily, label.FontStyle, label.FontWeight, label.FontStretch);
                 var text = new FormattedText(label.Text ?? "", CultureInfo.InvariantCulture, FlowDirection.LeftToRight,
-                    typeface, label.FontSize, Brushes.Black);
+                    typeface, scaleWindow?.FontSize ?? label.FontSize, Brushes.Black);
                 widest = Math.Max(widest, text.Width);
             }
             double width = Math.Ceiling(widest);
@@ -4403,6 +4408,7 @@ public static partial class Dialogs
             CanResize = false,
             ShowInTaskbar = false,
         };
+        scaleWindow = dialog; // AlignRowLabels measures at the dialog's font size (see above)
         dialog.Bind(Window.BackgroundProperty, dialog.GetResourceObservable("ThemePanelBg"));
         dialog.Bind(Window.ForegroundProperty, dialog.GetResourceObservable("ThemeText"));
 
