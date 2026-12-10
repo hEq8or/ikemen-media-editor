@@ -985,6 +985,10 @@ and constraints that are easy to miss when reading one code path in isolation.
   outlines (`TabAndBarLineWidth`, Preferences > Appearance "Tab and bar line width", separate
   from the panel separators). Floating panel windows outline with `PanelSeparatorWidth`. The Paint panel resizes like the other side panels (settings.json `SpritesPaintWidth`;
   null fits its contents).
+- **Row label alignment** (Preferences): every labeled row shares one label width, the widest
+  label in the dialog at the current font (floored at the 230 column minimum), so the fields
+  line up in one column at any Font size instead of forming a staircase when a long label
+  outgrows the minimum (`AlignRowLabels` in `PromptPreferences`, recomputed on font changes).
 - **Themes**: themes live in `themes/` beside the exe, user ones included. `Chrome` (`ThemeChromeBg`)
   colors the window, menu bar, project tab strip, status bar and unselected project and sub-tabs a shade
   apart from `Panel`; the
