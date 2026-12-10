@@ -151,9 +151,10 @@ and constraints that are easy to miss when reading one code path in isolation.
   The XAML sizes must match what `ResetPanelSizes` sets.
 - **Collapsed side panel headers**: a folded side panel's strip is a fixed 32 wide, too
   narrow for the panel content padding plus the toggle, so while a panel is folded its
-  header drops the padding and centers the toggle in the strip. Expanding (or Reset
-  Panel Sizes) restores the header exactly as defined: the padding resource is rebound
-  and the saved header column widths go back.
+  header drops the side padding and centers the toggle in the strip. The top and
+  bottom padding stay, so the toggle keeps the expanded header's vertical spot.
+  Expanding (or Reset Panel Sizes) restores the header exactly as defined: the
+  padding resource is rebound and the saved header column widths go back.
 - **Sprite Tools swatch on reset**: the swatch grid's natural cell is `SpriteSwatchCellSize`
   (16, a 256px grid), so Reset Panel Sizes starts it at 256×256 when the tab is big enough
   (`PanelFitMaxPercent`).

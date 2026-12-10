@@ -2245,8 +2245,10 @@ public partial class MainWindow : Window
     /// one end of the header, beside the float button and the label. The collapsed strip
     /// is only CollapsedPanelWidth wide, too narrow for that padding plus the toggle, so
     /// the toggle used to sit off-center and, at a wide panel content inset, stick out
-    /// past the strip. Collapsed, the padding goes away and the toggle centers in the
-    /// strip: its header column becomes the only sized one and the rest take no room.
+    /// past the strip. Collapsed, the side padding goes away and the toggle centers in
+    /// the strip: its header column becomes the only sized one and the rest take no
+    /// room. The top and bottom padding stay, so the toggle keeps the expanded
+    /// header's vertical spot instead of rising to the panel's top edge.
     /// Expanding rebinds the padding resource (so an inset changed while collapsed still
     /// lands) and puts the saved column widths back, leaving the expanded header exactly
     /// as the XAML defines it. Reset Panel Sizes calls this too, with collapsed: false.</summary>
@@ -2257,7 +2259,10 @@ public partial class MainWindow : Window
         if (collapsed == _preCollapseHeaderColumns.ContainsKey(body)) return; // already in that look
         if (header.Parent?.Parent is Border border)
         {
-            if (collapsed) border.Padding = new Thickness(0);
+            // Only the side padding goes away. The top and bottom padding stay, so the
+            // toggle keeps the expanded header's vertical spot in the strip instead of
+            // rising to the panel's top edge.
+            if (collapsed) border.Padding = new Thickness(0, border.Padding.Top, 0, border.Padding.Bottom);
             else border.Bind(Border.PaddingProperty, border.GetResourceObservable("PanelContentPadding"));
         }
         if (collapsed)
