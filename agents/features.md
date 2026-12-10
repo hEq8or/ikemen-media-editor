@@ -976,6 +976,10 @@ and constraints that are easy to miss when reading one code path in isolation.
   first. `Dialogs.SectionSeparators` carries it (set at startup and after Preferences OK; dialogs
   read it when built). Covers the sprite import dialog, the Keyboard Shortcuts list and the
   Preferences General page.
+- **Short field widths** (Preferences): a field whose longest text is known (the color hex
+  boxes at 7 characters, the opacity boxes beside the 0-100 sliders at 3) keeps a minimum
+  width from its character count at the current font (`Dialogs.FitChars`), so a larger Font
+  size widens the field instead of clipping its text; the built width still applies at 100%.
 - **Separators**: draggable ones are `PanelSeparatorWidth` bars in `ThemeSeparator`; fixed ones are
   1px `ThemeLine` hairlines, except the menu, tab-strip and status-bar lines, which match the tab
   outlines (`TabAndBarLineWidth`, Preferences > Appearance "Tab and bar line width", separate

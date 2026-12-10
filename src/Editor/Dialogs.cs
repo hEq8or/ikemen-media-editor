@@ -4665,6 +4665,33 @@ public static partial class Dialogs
     /// <summary>Gap between the Preferences tab strip and each page.</summary>
     private const double PreferencesPageTop = 8;
 
+    /// <summary>Keeps a short field wide enough for its text when the font grows: the minimum width
+    /// follows the widest character the field can show (charset) times its longest text (count),
+    /// plus the field's chrome around the text (extra, read when applied). Without it a fixed
+    /// pixel width clips the text at a larger Font size (the color hex boxes lost their last
+    /// character at 200%). Recomputed whenever the field's font size changes, so a Preferences
+    /// preview that rescales the UI widens the field in step.</summary>
+    private static void FitChars(TemplatedControl field, string charset, int count, Func<double> extra)
+    {
+        void Apply()
+        {
+            var typeface = new Typeface(field.FontFamily, field.FontStyle, field.FontWeight, field.FontStretch);
+            double widest = 0;
+            foreach (char c in charset)
+            {
+                var t = new FormattedText(c.ToString(), CultureInfo.InvariantCulture, FlowDirection.LeftToRight,
+                    typeface, field.FontSize, Brushes.Black);
+                widest = Math.Max(widest, t.Width);
+            }
+            field.MinWidth = Math.Ceiling(widest * count + extra());
+        }
+        Apply();
+        field.PropertyChanged += (_, e) =>
+        {
+            if (e.Property == TemplatedControl.FontSizeProperty) Apply();
+        };
+    }
+
     /// <summary>Drops the slider's default margins and height, as the Palettes sliders do, so a paired box keeps its normal height.</summary>
     private static void CompactSlider(Slider s)
     {
@@ -4704,6 +4731,9 @@ public static partial class Dialogs
                     () => { Show(start, updateHex: true); Changed?.Invoke(); });
             };
             Set(initial);
+            // The hex text is always 7 characters (#RRGGBB); keep the box wide enough for them at the current font.
+            FitChars(_hex, "#0123456789ABCDEF", 7,
+                () => _hex.Padding.Left + _hex.Padding.Right + _hex.BorderThickness.Left + _hex.BorderThickness.Right + 6);
             _hex.TextChanged += (_, _) =>
             {
                 if (_syncing) return;
@@ -4799,6 +4829,9 @@ public static partial class Dialogs
             SmallChange = 1, LargeChange = 10, TickFrequency = 1, IsSnapToTickEnabled = true, Width = 160,
         };
         var opacityBox = new NumericUpDown { Width = 72, Increment = 1, FormatString = "0", VerticalAlignment = VerticalAlignment.Center };
+        // Paired with a 0-100 slider, so 3 characters at most; the 16 is the spinner column (App.axaml owns that template).
+        FitChars(opacityBox, "0123456789", 3,
+            () => 16 + opacityBox.Padding.Left + opacityBox.Padding.Right + opacityBox.BorderThickness.Left + opacityBox.BorderThickness.Right + 4);
         CompactSlider(opacity);
         MainWindow.PairSliderBox(opacity, opacityBox);
         var followZoom = new CheckBox { Content = "Scale with zoom", IsChecked = init.FollowZoom };
@@ -5082,6 +5115,9 @@ public static partial class Dialogs
                 SmallChange = 1, LargeChange = 10, TickFrequency = 1, IsSnapToTickEnabled = true, Width = 160,
             };
             var box = new NumericUpDown { Width = 72, Increment = 1, FormatString = "0", VerticalAlignment = VerticalAlignment.Center };
+            // Paired with a 0-100 slider, so 3 characters at most; the 16 is the spinner column (App.axaml owns that template).
+            FitChars(box, "0123456789", 3,
+                () => 16 + box.Padding.Left + box.Padding.Right + box.BorderThickness.Left + box.BorderThickness.Right + 4);
             CompactSlider(s);
             MainWindow.PairSliderBox(s, box);
             s.PropertyChanged += (_, e) => { if (e.Property == Slider.ValueProperty) changed(); };
