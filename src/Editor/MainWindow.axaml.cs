@@ -2065,9 +2065,9 @@ public partial class MainWindow : Window
             case 0: // Sprites
                 grid = SpritesGrid;
                 Reset(SpritesGrid, new GridLength(300), splitter, star, splitter, new GridLength(300));
-                SpritePaletteBody.RowDefinitions[0].Height = GridLength.Auto;
-                SpritePaletteBody.RowDefinitions[1].Height = splitter;
-                SpritePaletteBody.RowDefinitions[2].Height = star;
+                SpritePaletteSections.RowDefinitions[0].Height = GridLength.Auto;
+                SpritePaletteSections.RowDefinitions[1].Height = splitter;
+                SpritePaletteSections.RowDefinitions[2].Height = star;
                 SpriteCanvasArea.RowDefinitions[1].Height = GridLength.Auto;
                 PaintPanelBody.IsVisible = PaintPanelLabel.IsVisible = true;
                 SpriteCenterGrid.ColumnDefinitions[2].Width = GridLength.Auto;
