@@ -4357,11 +4357,38 @@ public static partial class Dialogs
             t.Bind(TextBlock.ForegroundProperty, t.GetResourceObservable("ThemeMutedText")); // follows the theme preview
             return t;
         }
+        // Each row sizes its own label column, so a label that outgrows the column
+        // minimum pushes only its own field right and the fields form a staircase
+        // at larger fonts. The row labels therefore share one width: the widest
+        // label in the dialog, floored at the column minimum. Recomputed whenever
+        // a label's font size changes, so a preview that rescales the UI realigns
+        // the fields in step.
+        var rowLabels = new List<TextBlock>();
+        void AlignRowLabels()
+        {
+            double widest = 230;
+            foreach (var label in rowLabels)
+            {
+                var typeface = new Typeface(label.FontFamily, label.FontStyle, label.FontWeight, label.FontStretch);
+                var text = new FormattedText(label.Text ?? "", CultureInfo.InvariantCulture, FlowDirection.LeftToRight,
+                    typeface, label.FontSize, Brushes.Black);
+                widest = Math.Max(widest, text.Width);
+            }
+            double width = Math.Ceiling(widest);
+            foreach (var label in rowLabels) label.Width = width;
+        }
+
         Grid Row(string label, Control control)
         {
             // The label column grows past 230 when a larger font needs it, instead of clipping
             var g = new Grid { ColumnDefinitions = { new ColumnDefinition { Width = GridLength.Auto, MinWidth = 230 }, new ColumnDefinition { Width = GridLength.Auto } } };
             var t = new TextBlock { Text = label, VerticalAlignment = VerticalAlignment.Center };
+            rowLabels.Add(t);
+            t.PropertyChanged += (_, e) =>
+            {
+                if (e.Property == TextBlock.FontSizeProperty) AlignRowLabels();
+            };
+            AlignRowLabels();
             Grid.SetColumn(control, 1);
             g.Children.Add(t);
             g.Children.Add(control);
