@@ -2185,8 +2185,7 @@ public partial class MainWindow : Window
     private void FitSidePanels(Grid grid)
     {
         if (!grid.IsEffectivelyVisible || grid.Bounds.Width <= 0) return; // stays pending until shown
-        double min = Settings.Checked(nameof(Settings.LayoutSection.PanelFitMinWidth), _settings.Layout.PanelFitMinWidth,
-            Settings.DefaultPanelFitMinWidth, v => double.IsFinite(v) && v >= 0);
+        double min = SidePanelMinWidth;
         double pct = Settings.Checked(nameof(Settings.LayoutSection.PanelFitMaxPercent), _settings.Layout.PanelFitMaxPercent,
             Settings.DefaultPanelFitMaxPercent, v => double.IsFinite(v) && v > 0 && v <= 100);
         double max = Math.Max(min, grid.Bounds.Width * pct / 100);
@@ -2284,13 +2283,14 @@ public partial class MainWindow : Window
     private const double CollapsedPanelWidth = 32;
 
     // Personal-build trial: an expanded side panel column is never narrower than
-    // this, so a panel can't be squeezed until its controls crush. The Palettes
-    // center's two columns (swatches / Pending Changes) carry the same floor. The collapsed
-    // strip (CollapsedPanelWidth) and a floated panel's zeroed column are exempt:
-    // the funnels that enter those states clear the column's MinWidth and the
-    // ones that leave them restore it. Kept on its own branch so it can be
-    // dropped with a single revert.
-    private const double SidePanelMinWidth = 160;
+    // the shared PanelFitMinWidth setting, so a panel can't be squeezed until its
+    // controls crush. The Palettes center's two columns (swatches / Pending Changes)
+    // carry the same floor. The collapsed strip (CollapsedPanelWidth) and a floated
+    // panel's zeroed column are exempt: the funnels that enter those states clear
+    // the column's MinWidth and the ones that leave them restore it. Kept on its
+    // own branch so it can be dropped with a single revert.
+    private double SidePanelMinWidth => Settings.Checked(nameof(Settings.LayoutSection.PanelFitMinWidth), _settings.Layout.PanelFitMinWidth,
+        Settings.DefaultPanelFitMinWidth, v => double.IsFinite(v) && v >= 0);
 
     // The columns the eight side panels live in. The float/dock funnel reaches
     // columns without knowing which panel they belong to, so it tests membership
