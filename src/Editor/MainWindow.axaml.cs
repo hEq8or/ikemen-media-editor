@@ -319,6 +319,7 @@ public partial class MainWindow : Window
         r["UiGapTop"] = new Thickness(0, g, 0, 0);
         r["UiGapRightBottom"] = new Thickness(g, 0, 0, g);
         r["UiDividerHeight"] = 20 * button; // toolbar dividers, sized to the button row
+        r["UiFrameStepButtonWidth"] = 44 * button; // frame-step buttons: fixed width, so it follows the button padding
         r["UiSwatchInfoHeight"] = 40 * font; // two lines, reserved so the first swatch pick does not resize the grid
         r["UiTabMinHeight"] = 32 * font; // tab headers: the 32px desktop height at 100%, so lowering Font scale shrinks them too
         r["UiPanelHeaderMinHeight"] = Math.Max(22, 20 * font); // a panel header is its 22px toggle row at 100%, or one label line (the per-line figure above) once the font outgrows it; collapsing hides the label, so the floor holds the row at its expanded height

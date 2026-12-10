@@ -1416,9 +1416,9 @@
               <StackPanel Orientation="Horizontal" Spacing="{DynamicResource UiButtonGap}">
                 <ToggleButton x:Name="PlayButton" Content="Play" Click="OnPlayPause" MinWidth="80" ToolTip.Tip="Plays or pauses the action" />
                 <Border Width="1" Height="{DynamicResource UiDividerHeight}" Margin="4,0" VerticalAlignment="Center" Background="{DynamicResource ThemeLine}" IsHitTestVisible="False" />
-                <Button x:Name="FirstFrameButton" Content="|&lt;" Click="OnFirstFrame" Width="44" ToolTip.Tip="First frame" />
-                <Button x:Name="PrevFrameButton" Content="&lt;" Click="OnPrevFrame" Width="44" ToolTip.Tip="Previous frame" />
-                <Button x:Name="NextFrameButton" Content="&gt;" Click="OnNextFrame" Width="44" ToolTip.Tip="Next frame" />
+                <Button x:Name="FirstFrameButton" Content="|&lt;" Click="OnFirstFrame" Width="{DynamicResource UiFrameStepButtonWidth}" ToolTip.Tip="First frame" />
+                <Button x:Name="PrevFrameButton" Content="&lt;" Click="OnPrevFrame" Width="{DynamicResource UiFrameStepButtonWidth}" ToolTip.Tip="Previous frame" />
+                <Button x:Name="NextFrameButton" Content="&gt;" Click="OnNextFrame" Width="{DynamicResource UiFrameStepButtonWidth}" ToolTip.Tip="Next frame" />
                 <Border Width="1" Height="{DynamicResource UiDividerHeight}" Margin="4,0" VerticalAlignment="Center" Background="{DynamicResource ThemeLine}" IsHitTestVisible="False" />
                 <Button x:Name="ExportAnimationButton" Content="Export Animation…" Click="OnExportAnimation"
                         ToolTip.Tip="Saves this action as a looping WebP or GIF" />
