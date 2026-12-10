@@ -171,7 +171,9 @@ and constraints that are easy to miss when reading one code path in isolation.
   header. ✕ docks it back expanded. Floating is a reset, not a saved state of its own: only
   panels floating at exit are saved (settings `FloatingPanels`, by body name) and reopen
   unactivated with their tab. A saved spot touching no monitor falls back to the docked one.
-  Reset Panel Sizes docks the current tab's panels and forgets them.
+  Reset Panel Sizes docks the current tab's panels and forgets them. The ⧉ button folds
+  with its panel: it hides while the panel is collapsed and returns when it expands, and
+  the panel fit never widens a collapsed strip.
 - **Panel header height**: a side panel's header row keeps its expanded height when the panel
   collapses (`UiPanelHeaderMinHeight`, rescaled with the font in `ApplyUiScale`). Collapsing
   hides the label, which at a large Font scale is the tallest thing in the row; without the
