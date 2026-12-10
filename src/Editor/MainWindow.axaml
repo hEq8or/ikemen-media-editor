@@ -489,7 +489,10 @@
                        The scroll bar sits in a strip under the row (the timeline's
                        arrangement), so it never covers the controls. The strip takes
                        space only while the bar is in it: it collapses when the row fits
-                       (auto-hide on) and stays when scroll bars are always shown. -->
+                       (auto-hide on) and stays when scroll bars are always shown.
+                       Like the other bars, it sits thin at rest and expands while the
+                       pointer is over it or it is dragged; the onionScrollBar class lets
+                       App.KeepScrollBarsExpanded keep it full width with the rest. -->
                   <Grid RowDefinitions="Auto,Auto">
                   <ScrollViewer x:Name="OnionScrollViewer" HorizontalScrollBarVisibility="Hidden" VerticalScrollBarVisibility="Disabled">
                   <StackPanel Orientation="Horizontal" Spacing="10">
@@ -525,7 +528,7 @@
                     </StackPanel>
                   </StackPanel>
                   </ScrollViewer>
-                  <ScrollBar Grid.Row="1" x:Name="OnionScrollBar" Orientation="Horizontal" AllowAutoHide="False"
+                  <ScrollBar Grid.Row="1" x:Name="OnionScrollBar" Classes="onionScrollBar" Orientation="Horizontal"
                              Margin="0,4,0,0" SmallChange="10" IsVisible="False" />
                   </Grid>
                 </Border>
@@ -1381,7 +1384,7 @@
                 </StackPanel>
               </StackPanel>
               </ScrollViewer>
-              <ScrollBar Grid.Row="1" x:Name="AnimOnionScrollBar" Orientation="Horizontal" AllowAutoHide="False"
+              <ScrollBar Grid.Row="1" x:Name="AnimOnionScrollBar" Classes="onionScrollBar" Orientation="Horizontal"
                          Margin="0,4,0,0" SmallChange="10" IsVisible="False" />
               </Grid>
             </Border>
