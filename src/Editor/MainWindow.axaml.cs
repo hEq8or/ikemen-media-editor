@@ -5,6 +5,7 @@ using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
 using Avalonia.Input;
 using Avalonia.Interactivity;
+using Avalonia.Layout;
 using Avalonia.Media;
 using Avalonia.Platform.Storage;
 using Avalonia.Styling;
@@ -2025,6 +2026,7 @@ public partial class MainWindow : Window
                 SpritePaletteBody.RowDefinitions[2].Height = star;
                 SpriteCanvasArea.RowDefinitions[1].Height = GridLength.Auto;
                 PaintPanelBody.IsVisible = PaintPanelLabel.IsVisible = true;
+                SetCollapsedHeader(PaintPanelBody, PaintPanelToggle, false); // not in the loop below
                 SpriteCenterGrid.ColumnDefinitions[2].Width = GridLength.Auto;
                 PaintPanelSplitter.IsEnabled = true;
                 _preCollapseWidths.Remove(PaintPanelBody);
@@ -2092,6 +2094,7 @@ public partial class MainWindow : Window
             body.IsVisible = true;
             label.IsVisible = true;
             toggle.Content = glyph;
+            SetCollapsedHeader(body, toggle, false); // the header's collapsed look goes with the fold
         }
         SyncFloatButtons();
 
@@ -2194,6 +2197,11 @@ public partial class MainWindow : Window
     // Remembers each panel's width from just before it collapsed, keyed by its body control.
     private readonly Dictionary<Control, GridLength> _preCollapseWidths = new();
 
+    // Remembers each panel's header column widths from just before it collapsed, keyed by
+    // its body control. Collapsing rewrites them (see SetCollapsedHeader); an entry's
+    // presence is also the record that the panel's header is in its collapsed look.
+    private readonly Dictionary<Control, GridLength[]> _preCollapseHeaderColumns = new();
+
     /// <summary>Folds a side panel to a thin strip, or restores it, via its toggle button.
     /// The header label hides with the body: the collapsed strip is too narrow to show it.
     /// headerExtra is another header control that hides and returns with the label, for a
@@ -2217,6 +2225,7 @@ public partial class MainWindow : Window
             if (headerExtra is { } extra) extra.IsVisible = false;
             splitter.IsEnabled = false;
             toggle.Content = expandedGlyph;
+            SetCollapsedHeader(body, toggle, true);
         }
         else
         {
@@ -2226,8 +2235,49 @@ public partial class MainWindow : Window
             if (headerExtra is { } extra) extra.IsVisible = true;
             splitter.IsEnabled = true;
             toggle.Content = collapsedGlyph;
+            SetCollapsedHeader(body, toggle, false);
         }
         SyncFloatButtons();
+    }
+
+    /// <summary>Switches a side panel's header between its expanded and collapsed looks.
+    /// Expanded, the panel border carries the PanelContentPadding and the toggle sits at
+    /// one end of the header, beside the float button and the label. The collapsed strip
+    /// is only CollapsedPanelWidth wide, too narrow for that padding plus the toggle, so
+    /// the toggle used to sit off-center and, at a wide panel content inset, stick out
+    /// past the strip. Collapsed, the padding goes away and the toggle centers in the
+    /// strip: its header column becomes the only sized one and the rest take no room.
+    /// Expanding rebinds the padding resource (so an inset changed while collapsed still
+    /// lands) and puts the saved column widths back, leaving the expanded header exactly
+    /// as the XAML defines it. Reset Panel Sizes calls this too, with collapsed: false.</summary>
+    private void SetCollapsedHeader(Control body, Button toggle, bool collapsed)
+    {
+        // Border > Grid(header row, body) > header Grid: the shape Float() also relies on.
+        if (toggle.Parent is not Grid header) return;
+        if (collapsed == _preCollapseHeaderColumns.ContainsKey(body)) return; // already in that look
+        if (header.Parent?.Parent is Border border)
+        {
+            if (collapsed) border.Padding = new Thickness(0);
+            else border.Bind(Border.PaddingProperty, border.GetResourceObservable("PanelContentPadding"));
+        }
+        if (collapsed)
+        {
+            _preCollapseHeaderColumns[body] = header.ColumnDefinitions.Select(c => c.Width).ToArray();
+            int toggleColumn = Grid.GetColumn(toggle);
+            for (int i = 0; i < header.ColumnDefinitions.Count; i++)
+                header.ColumnDefinitions[i].Width = i == toggleColumn
+                    ? new GridLength(1, GridUnitType.Star)
+                    : new GridLength(0);
+            toggle.HorizontalAlignment = HorizontalAlignment.Center;
+        }
+        else
+        {
+            var widths = _preCollapseHeaderColumns[body];
+            _preCollapseHeaderColumns.Remove(body);
+            for (int i = 0; i < widths.Length && i < header.ColumnDefinitions.Count; i++)
+                header.ColumnDefinitions[i].Width = widths[i];
+            toggle.ClearValue(Button.HorizontalAlignmentProperty);
+        }
     }
 
     /// <summary>Same idea as ToggleSidePanel, but for a horizontal strip above a canvas — collapses/restores a row's height instead of a column's width. Every top panel's natural size is Auto, so unlike ToggleSidePanel there's no per-caller default to pass.</summary>
