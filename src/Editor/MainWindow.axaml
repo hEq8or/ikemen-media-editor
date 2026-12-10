@@ -292,7 +292,14 @@
                 <Button Classes="panelGlyph" Grid.Column="2" x:Name="SpriteListToggle" HorizontalContentAlignment="Center" VerticalContentAlignment="Center" Content="&#9664;" Width="22" Height="22" Padding="0"
                         Click="OnToggleSpriteListPanel" ToolTip.Tip="Collapse panel" />
               </Grid>
-              <Grid Grid.Row="1" x:Name="SpriteListBody">
+              <!-- The body scrolls like the Paint and Sprite Tools bodies: at a large
+                   font the fixed rows (filter, column header, buttons) alone outgrow a
+                   short panel, and as plain grid rows the button row was arranged past
+                   the panel's bottom edge and clipped. The inner grid's MinHeight is
+                   bound to the viewport so that, with room to spare, the list still
+                   fills the panel exactly as before and nothing scrolls. -->
+              <ScrollViewer Grid.Row="1" x:Name="SpriteListBody" Margin="{DynamicResource PanelContentBleed}" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
+              <Grid Margin="{DynamicResource PanelContentSides}" MinHeight="{Binding $parent[ScrollViewer].Viewport.Height}">
                 <Grid.RowDefinitions>
                   <RowDefinition Height="Auto" />
                   <RowDefinition Height="*" MinHeight="44" />
@@ -458,6 +465,7 @@
                   </Grid>
                 </Grid>
               </Grid>
+              </ScrollViewer>
             </Grid>
           </Border>
 
@@ -1849,7 +1857,14 @@
                 <Button Classes="panelGlyph" Grid.Column="2" x:Name="SoundListToggle" HorizontalContentAlignment="Center" VerticalContentAlignment="Center" Content="&#9664;" Width="22" Height="22" Padding="0"
                         Click="OnToggleSoundListPanel" ToolTip.Tip="Collapse panel" />
               </Grid>
-              <DockPanel Grid.Row="1" x:Name="SoundListBody">
+              <!-- The body scrolls like the Paint and Sprite Tools bodies, for the
+                   same reason as the sprite list's: the fixed rows alone outgrow a
+                   short panel at a large font, and the docked button rows were
+                   arranged past the panel's bottom edge and clipped. The dock
+                   panel's MinHeight is bound to the viewport so that, with room
+                   to spare, the list still fills the panel exactly as before. -->
+              <ScrollViewer Grid.Row="1" x:Name="SoundListBody" Margin="{DynamicResource PanelContentBleed}" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
+              <DockPanel Margin="{DynamicResource PanelContentSides}" MinHeight="{Binding $parent[ScrollViewer].Viewport.Height}">
               <!-- The .snd's summary line lives in the status bar now, next to
                    the .air's filename — the list below already says what's loaded. -->
               <Grid DockPanel.Dock="Bottom" RowDefinitions="Auto,Auto" Margin="0,6,0,0">
@@ -1951,6 +1966,7 @@
                 </ListBox>
               </Grid>
               </DockPanel>
+              </ScrollViewer>
             </Grid>
           </Border>
 
