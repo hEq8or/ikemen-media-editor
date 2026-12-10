@@ -4369,6 +4369,13 @@ public static partial class Dialogs
         // until that page was first opened and a recompute happened to follow.
         Window? scaleWindow = null;
         var rowLabels = new List<TextBlock>();
+        // The widest width settled at the current font size. A label on a page
+        // that is not showing measures narrower than it renders (see the tab
+        // change recompute below), so a recompute that happens while a page
+        // is hidden would unlearn the width that page settled at when it was
+        // shown; the settled width therefore only grows until the font size
+        // changes, when it is settled again from the new size's measures.
+        double settledLabelWidth = 230, settledAtSize = double.NaN;
         void AlignRowLabels()
         {
             double widest = 230;
@@ -4379,8 +4386,14 @@ public static partial class Dialogs
                     typeface, scaleWindow?.FontSize ?? label.FontSize, Brushes.Black);
                 widest = Math.Max(widest, text.Width);
             }
-            double width = Math.Ceiling(widest);
-            foreach (var label in rowLabels) label.Width = width;
+            double size = scaleWindow?.FontSize ?? double.NaN;
+            if (size != settledAtSize)
+            {
+                settledAtSize = size;
+                settledLabelWidth = 230;
+            }
+            settledLabelWidth = Math.Max(settledLabelWidth, Math.Ceiling(widest));
+            foreach (var label in rowLabels) label.Width = settledLabelWidth;
         }
 
         Grid Row(string label, Control control)
@@ -4657,6 +4670,27 @@ public static partial class Dialogs
             },
         };
         preferenceTabsRef = preferenceTabs;
+        // A page's labels measure narrower until the page has been shown: the
+        // glyph typeface behind the shared font family resolves fully only
+        // once the labels are presented, and neither the family nor the size
+        // property changes when that happens, so the per-label recompute
+        // never follows on its own (verified at Font size 200: every label
+        // on an unshown page measured about 3.5% under its rendered width,
+        // and the longest ones - two Appearance rows and a Clsn row - ended
+        // up wider than the shared width and slid under their fields).
+        // Realign once a tab change has settled, when the newly shown page
+        // measures as it renders.
+        bool alignQueued = false;
+        preferenceTabs.SelectionChanged += (_, _) =>
+        {
+            if (alignQueued) return;
+            alignQueued = true;
+            Avalonia.Threading.Dispatcher.UIThread.Post(() =>
+            {
+                alignQueued = false;
+                AlignRowLabels();
+            }, Avalonia.Threading.DispatcherPriority.Background);
+        };
         if (startTab is not null)
             preferenceTabs.SelectedItem = preferenceTabs.Items.OfType<TabItem>().FirstOrDefault(t => Equals(t.Header, startTab));
 
