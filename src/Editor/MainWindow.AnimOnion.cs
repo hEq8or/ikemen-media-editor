@@ -161,7 +161,7 @@ public partial class MainWindow
     private bool _syncingAnimOnionScroll;
 
     /// <summary>Same arrangement as the Sprite onion bar's strip: keeps the scroll bar under
-    /// the row in step with the row's scrolling, in a strip that is always laid out.</summary>
+    /// the row in step with the row's scrolling; the strip collapses with the bar.</summary>
     private void SyncAnimOnionScroll()
     {
         if (AnimOnionScrollViewer is null || AnimOnionScrollBar is null) return;
@@ -176,8 +176,7 @@ public partial class MainWindow
             AnimOnionScrollBar.Value = AnimOnionScrollViewer.Offset.X;
             AnimOnionScrollBar.IsEnabled = total > visible;
             bool show = total > visible || !_settings.General.ScrollBarsAutoHide;
-            AnimOnionScrollBar.Opacity = show ? 1 : 0;
-            AnimOnionScrollBar.IsHitTestVisible = show;
+            AnimOnionScrollBar.IsVisible = show;
         }
         finally
         {

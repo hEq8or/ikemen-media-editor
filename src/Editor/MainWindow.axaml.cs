@@ -1956,8 +1956,8 @@ public partial class MainWindow : Window
     private bool _syncingOnionScroll;
 
     /// <summary>Keeps the scroll bar in the strip under the onion row in step with the row's
-    /// scrolling. The strip is always laid out, so showing or hiding the scroll bar only
-    /// fades it; the row itself never changes height.</summary>
+    /// scrolling. The strip is laid out only while the bar is in it, so in auto-hide mode
+    /// it collapses when the row fits; with auto-hide off the bar stays in the strip.</summary>
     private void SyncOnionScroll()
     {
         if (OnionScrollViewer is null || OnionScrollBar is null) return;
@@ -1972,8 +1972,7 @@ public partial class MainWindow : Window
             OnionScrollBar.Value = OnionScrollViewer.Offset.X;
             OnionScrollBar.IsEnabled = total > visible;
             bool show = total > visible || !_settings.General.ScrollBarsAutoHide;
-            OnionScrollBar.Opacity = show ? 1 : 0;
-            OnionScrollBar.IsHitTestVisible = show;
+            OnionScrollBar.IsVisible = show;
         }
         finally
         {
