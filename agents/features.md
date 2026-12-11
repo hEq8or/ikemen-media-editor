@@ -165,7 +165,8 @@ and constraints that are easy to miss when reading one code path in isolation.
   and RepeatButton trims its label with … when too narrow (App.axaml), as a fallback only.
   The XAML sizes must match what `ResetPanelSizes` sets. The Sounds waveform row and the row below
   share the height by ratio (settings `SoundsWaveformShare`, 0-1, from the splitter), so a short
-  window shrinks both instead of pushing the playback buttons out.
+  window shrinks both instead of pushing the playback buttons out. In the Sprites, Palettes and Sounds
+  list panels the filter and list scroll on a short panel while the button rows stay pinned below.
 - **Panel contents follow the panel width**: a panel's contents stretch to the width the
   user gives the panel; no panel body caps its content at a fixed width. The Paint Tools
   stack and the Pending Changes editor follow this like the other panels.
