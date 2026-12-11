@@ -2188,6 +2188,10 @@ public partial class MainWindow : Window
         grid.InvalidateMeasure(); // makes sure a layout pass follows
     }
 
+    /// <summary>The narrowest a side panel is fitted to (settings.json `PanelFitMinWidth`); also an expanded floating panel's minimum width.</summary>
+    private double PanelFitMinWidth => Settings.Checked(nameof(Settings.LayoutSection.PanelFitMinWidth), _settings.Layout.PanelFitMinWidth,
+        Settings.DefaultPanelFitMinWidth, v => double.IsFinite(v) && v >= 0);
+
     /// <summary>Sets each pending pixel-sized side column to its panel's natural width, within PanelFitMinWidth and PanelFitMaxPercent of the tab.</summary>
     private void FitSidePanels(Grid grid)
     {
