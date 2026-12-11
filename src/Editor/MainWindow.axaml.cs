@@ -2103,7 +2103,8 @@ public partial class MainWindow : Window
                 SpritePaletteSections.RowDefinitions[1].Height = splitter;
                 SpritePaletteSections.RowDefinitions[2].Height = star;
                 SpriteCanvasArea.RowDefinitions[1].Height = GridLength.Auto;
-                PaintPanelBody.IsVisible = PaintPanelLabel.IsVisible = true;
+                PaintPanelBody.IsVisible = true;
+                ShowFoldedLabel(PaintPanelLabel, true);
                 SpriteCenterGrid.ColumnDefinitions[2].Width = GridLength.Auto;
                 PaintPanelSplitter.IsEnabled = true;
                 _preCollapseWidths.Remove(PaintPanelBody);
@@ -2174,7 +2175,7 @@ public partial class MainWindow : Window
         {
             _preCollapseWidths.Remove(body);
             body.IsVisible = true;
-            label.IsVisible = true;
+            ShowFoldedLabel(label, true);
             toggle.Content = glyph;
         }
         SyncFloatButtons();
@@ -2490,8 +2491,17 @@ public partial class MainWindow : Window
     // Remembers each panel's width from just before it collapsed, keyed by its body control.
     private readonly Dictionary<Control, GridLength> _preCollapseWidths = new();
 
+    /// <summary>Shows a side panel header label, or hides it for a fold. A hidden label stays in
+    /// layout, only invisible: the header keeps the label line's height, so the toggle keeps its
+    /// vertical spot when the font makes that line taller than the header buttons.</summary>
+    private static void ShowFoldedLabel(Control label, bool shown)
+    {
+        label.Opacity = shown ? 1 : 0;
+        label.IsHitTestVisible = shown;
+    }
+
     /// <summary>Folds a side panel to a thin strip, or restores it, via its toggle button.
-    /// The header label hides with the body: the collapsed strip is too narrow to show it.
+    /// The header label hides with the body (see ShowFoldedLabel): the strip is too narrow to show it.
     /// headerExtra is another header control that hides and returns with the label, for a
     /// header that carries more than the label (the Sprite Preview's Follow palette box);
     /// left visible, it would stick out of the strip.
@@ -2510,7 +2520,7 @@ public partial class MainWindow : Window
             col.MinWidth = 0; // the collapsed strip is exempt from the minimum
             col.Width = new GridLength(CollapsedPanelWidth);
             body.IsVisible = false;
-            if (label is { } l) l.IsVisible = false;
+            if (label is { } l) ShowFoldedLabel(l, false);
             if (headerExtra is { } extra) extra.IsVisible = false;
             splitter.IsEnabled = false;
             toggle.Content = expandedGlyph;
@@ -2522,7 +2532,7 @@ public partial class MainWindow : Window
             col.MinWidth = SidePanelMinWidth;
             col.Width = restored;
             body.IsVisible = true;
-            if (label is { } l) l.IsVisible = true;
+            if (label is { } l) ShowFoldedLabel(l, true);
             if (headerExtra is { } extra) extra.IsVisible = true;
             splitter.IsEnabled = true;
             toggle.Content = collapsedGlyph;
