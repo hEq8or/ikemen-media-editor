@@ -353,8 +353,8 @@ public partial class MainWindow : Window
         bool rounded = roundedCorners ?? _settings.Appearance.RoundedCorners;
         r["UiButtonCornerRadius"] = new CornerRadius(rounded ? ButtonCornerRadius : 0);
         r["UiTabCornerRadius"] = new CornerRadius(rounded ? TabCornerRadius : 0, rounded ? TabCornerRadius : 0, 0, 0);
-        // Floating windows share the side panels' minimum width, which comes from a
-        // setting, so reapply it to any open floating windows in case it changed.
+        // A floating window's minimum width is its header's fit, and the header follows the
+        // resources set above (fonts, panel content inset), so refit any open floating windows.
         if (_floatPanels is not null)
             foreach (var p in _floatPanels) UpdateFloatMinWidth(p);
         if (font == _tablesFont) return; // table columns follow the font size only
@@ -2300,10 +2300,9 @@ public partial class MainWindow : Window
     // Personal-build trial: an expanded side panel column is never narrower than
     // the shared PanelFitMinWidth setting, so a panel can't be squeezed until its
     // controls crush. The Palettes center's two columns (swatches / Pending Changes)
-    // carry the same floor, and so do floating windows. The collapsed strip
-    // (CollapsedPanelWidth) and a floated panel's zeroed column are exempt: the
-    // funnels that enter those states clear the column's MinWidth and the ones
-    // that leave them restore it. Kept on its
+    // carry the same floor. The collapsed strip (CollapsedPanelWidth) and a floated
+    // panel's zeroed column are exempt: the funnels that enter those states clear
+    // the column's MinWidth and the ones that leave them restore it. Kept on its
     // own branch so it can be dropped with a single revert.
     private double SidePanelMinWidth => Settings.Checked(nameof(Settings.LayoutSection.PanelFitMinWidth), _settings.Layout.PanelFitMinWidth,
         Settings.DefaultPanelFitMinWidth, v => double.IsFinite(v) && v >= 0);

@@ -29,6 +29,9 @@ public partial class MainWindow
         public bool RolledUp;
         public Size ExpandedSize;
         public Action<bool>? SetRolledUp;
+        // Set while floating: the window's header and frame, for the header-fit minimum width.
+        public Control? Header;
+        public Border? FloatHost;
         public Panel? DockParent;
         public int DockIndex, DockRow;
         public readonly List<(Control Control, bool Visible)> Hidden = new();
@@ -145,13 +148,16 @@ public partial class MainWindow
         UpdateFloatMinWidth(p);
     }
 
-    /// <summary>Gives a floating window the same minimum width as a docked side panel:
-    /// the shared PanelFitMinWidth setting, so there is one minimum width everywhere.
-    /// A rolled-up window still sizes itself to its header above that floor;
-    /// the setting is a minimum, not a cap.</summary>
+    /// <summary>Keeps a floating window at least as wide as its header: the rollup and close
+    /// buttons and the full title, plus the frame's padding and outline. The header is measured
+    /// unconstrained, so the minimum is the same width the rolled-up window sizes itself to.</summary>
     private void UpdateFloatMinWidth(FloatPanel p)
     {
-        if (p.Window is { } window) window.MinWidth = SidePanelMinWidth;
+        if (p.Window is not { } window || p.Header is not { } header || p.FloatHost is not { } host) return;
+        header.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
+        var padding = host.Padding;
+        var outline = host.BorderThickness;
+        window.MinWidth = header.DesiredSize.Width + padding.Left + padding.Right + outline.Left + outline.Right;
     }
 
     /// <summary>Puts the body back in its docked slot and restores what floating hid or zeroed.</summary>
@@ -163,6 +169,8 @@ public partial class MainWindow
         p.Window = null;
         p.RolledUp = false;
         p.SetRolledUp = null;
+        p.Header = null;
+        p.FloatHost = null;
         try
         {
             if (p.Body.Parent is Panel floating) floating.Children.Remove(p.Body);
@@ -346,6 +354,8 @@ public partial class MainWindow
         var host = new Border { Child = layout, BorderThickness = new Thickness(outline) };
         host.Bind(Border.PaddingProperty, host.GetResourceObservable("PanelContentPadding"));
         host.Bind(Border.BorderBrushProperty, host.GetResourceObservable("ThemeSeparator"));
+        p.Header = header;
+        p.FloatHost = host;
         return host;
     }
 
