@@ -3,6 +3,7 @@ using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Layout;
+using Avalonia.Media;
 using Avalonia.Threading;
 
 namespace Editor;
@@ -307,6 +308,8 @@ public partial class MainWindow
         };
         header.PointerReleased += (_, e) => { if (ReferenceEquals(e.Pointer.Captured, header)) e.Pointer.Capture(null); };
 
+        // Set once the frame exists (below): holds an expanded window at least as wide as its header.
+        Action applyExpandedMinWidth = () => { };
         // Rolled up: once the window has fitted itself to the header, its size is held there.
         bool lockPending = false;
         void UnlockRolledSize()
@@ -347,6 +350,7 @@ public partial class MainWindow
             // moved down by the frame's top edge on every expand.
             UnlockRolledSize();
             window.MinWidth = expand ? PanelFitMinWidth : 0;
+            if (expand) applyExpandedMinWidth();
             window.SizeToContent = expand ? SizeToContent.Manual : SizeToContent.WidthAndHeight;
             lockPending = rolled;
             if (expand && p.ExpandedSize.Width > 0)
@@ -369,6 +373,22 @@ public partial class MainWindow
         var host = new Border { Child = layout, BorderThickness = new Thickness(outline) };
         host.Bind(Border.PaddingProperty, host.GetResourceObservable("PanelContentPadding"));
         host.Bind(Border.BorderBrushProperty, host.GetResourceObservable("ThemeSeparator"));
+
+        // Expanded, the window is also never narrower than its header: at a large font the header
+        // outgrew PanelFitMinWidth, and at the narrowest width the close button sat past the right edge.
+        applyExpandedMinWidth = () =>
+        {
+            if (p.RolledUp) return;
+            var typeface = new Typeface(label.FontFamily, label.FontStyle, label.FontWeight);
+            double text = new FormattedText(label.Text ?? "", System.Globalization.CultureInfo.CurrentCulture,
+                FlowDirection.LeftToRight, typeface, label.FontSize, null).WidthIncludingTrailingWhitespace;
+            double header = rollUp.Width + close.Width + label.Margin.Left + label.Margin.Right + text
+                + host.Padding.Left + host.Padding.Right + host.BorderThickness.Left + host.BorderThickness.Right;
+            window.MinWidth = Math.Max(PanelFitMinWidth, Math.Ceiling(header));
+        };
+        label.PropertyChanged += (_, e) => { if (e.Property.Name == nameof(TextBlock.FontSize)) applyExpandedMinWidth(); };
+        host.PropertyChanged += (_, e) => { if (e.Property == Border.PaddingProperty) applyExpandedMinWidth(); };
+        applyExpandedMinWidth();
         return host;
     }
 
