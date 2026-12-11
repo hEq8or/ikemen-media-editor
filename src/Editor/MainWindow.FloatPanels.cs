@@ -121,6 +121,7 @@ public partial class MainWindow
             Position = position,
             Width = size.Width,
             Height = size.Height,
+            MinWidth = PanelFitMinWidth, // expanded only; rolling up clears it
         };
         window.Bind(BackgroundProperty, window.GetResourceObservable("ThemePanelBg"));
         window.Bind(ForegroundProperty, window.GetResourceObservable("ThemeText"));
@@ -301,6 +302,8 @@ public partial class MainWindow
             p.Body.IsVisible = expand;
             rollUp.Content = expand ? "\u25B2" : "\u25BC";
             // Rolled up, the window shrinks to fit its header and can't be resized until expanded again.
+            // Expanded, it is never narrower than a fitted side panel (PanelFitMinWidth).
+            window.MinWidth = expand ? PanelFitMinWidth : 0;
             window.CanResize = expand;
             window.SizeToContent = expand ? SizeToContent.Manual : SizeToContent.WidthAndHeight;
             if (expand && p.ExpandedSize.Width > 0)
