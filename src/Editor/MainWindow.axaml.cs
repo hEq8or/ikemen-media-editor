@@ -2105,6 +2105,7 @@ public partial class MainWindow : Window
                 SpriteCanvasArea.RowDefinitions[1].Height = GridLength.Auto;
                 PaintPanelBody.IsVisible = true;
                 ShowFoldedLabel(PaintPanelLabel, true);
+                SetFoldedToggle(PaintPanelToggle, false);
                 SpriteCenterGrid.ColumnDefinitions[2].Width = GridLength.Auto;
                 PaintPanelSplitter.IsEnabled = true;
                 _preCollapseWidths.Remove(PaintPanelBody);
@@ -2176,6 +2177,7 @@ public partial class MainWindow : Window
             _preCollapseWidths.Remove(body);
             body.IsVisible = true;
             ShowFoldedLabel(label, true);
+            SetFoldedToggle(toggle, false);
             toggle.Content = glyph;
         }
         SyncFloatButtons();
@@ -2500,6 +2502,37 @@ public partial class MainWindow : Window
         label.IsHitTestVisible = shown;
     }
 
+    // Each folded toggle's own header column, to put it back when its panel unfolds.
+    private readonly Dictionary<Button, int> _foldedToggleColumns = new();
+
+    /// <summary>Centers a folded panel's toggle in its strip, or puts it back. The strip is only
+    /// CollapsedPanelWidth wide, narrower than the toggle plus the panel's side padding, so the
+    /// toggle sat off-center and could stick out past the strip. Folded, the side padding goes
+    /// and the toggle spans the whole header, centered; the top and bottom padding stay, so it
+    /// keeps the expanded header's height. Unfolding rebinds the padding resource, so an inset
+    /// changed while folded still lands.</summary>
+    private void SetFoldedToggle(Button toggle, bool folded)
+    {
+        if (toggle.Parent is not Grid header || folded == _foldedToggleColumns.ContainsKey(toggle)) return;
+        var border = header.Parent?.Parent as Border; // Border > Grid(header, body) > header, as Float() expects
+        if (folded)
+        {
+            _foldedToggleColumns[toggle] = Grid.GetColumn(toggle);
+            Grid.SetColumn(toggle, 0);
+            Grid.SetColumnSpan(toggle, header.ColumnDefinitions.Count);
+            toggle.HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Center;
+            if (border is not null) border.Padding = new Thickness(0, border.Padding.Top, 0, border.Padding.Bottom);
+        }
+        else
+        {
+            Grid.SetColumn(toggle, _foldedToggleColumns[toggle]);
+            _foldedToggleColumns.Remove(toggle);
+            toggle.ClearValue(Grid.ColumnSpanProperty);
+            toggle.ClearValue(HorizontalAlignmentProperty);
+            border?.Bind(Border.PaddingProperty, border.GetResourceObservable("PanelContentPadding"));
+        }
+    }
+
     /// <summary>Folds a side panel to a thin strip, or restores it, via its toggle button.
     /// The header label hides with the body (see ShowFoldedLabel): the strip is too narrow to show it.
     /// headerExtra is another header control that hides and returns with the label, for a
@@ -2522,6 +2555,7 @@ public partial class MainWindow : Window
             body.IsVisible = false;
             if (label is { } l) ShowFoldedLabel(l, false);
             if (headerExtra is { } extra) extra.IsVisible = false;
+            SetFoldedToggle(toggle, true);
             splitter.IsEnabled = false;
             toggle.Content = expandedGlyph;
         }
@@ -2534,6 +2568,7 @@ public partial class MainWindow : Window
             body.IsVisible = true;
             if (label is { } l) ShowFoldedLabel(l, true);
             if (headerExtra is { } extra) extra.IsVisible = true;
+            SetFoldedToggle(toggle, false);
             splitter.IsEnabled = true;
             toggle.Content = collapsedGlyph;
         }
