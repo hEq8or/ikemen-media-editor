@@ -277,8 +277,6 @@ public partial class MainWindow : Window
     private void ApplyUiScale(double fontPercent, double buttonPercent, double? gap = null, double? separatorWidth = null, double? panelContentInset = null, bool? roundedCorners = null, double? tabAndBarLineWidth = null)
     {
         if (Application.Current?.Resources is not { } r) return;
-        // A rolled-up floating window holds its header size; let it fit the rescaled header.
-        if (_floatPanels is not null) foreach (var p in _floatPanels) p.RefitRolledUp?.Invoke();
         var (min, max) = UiScaleRange();
         double font = Settings.Checked(nameof(Settings.AppearanceSection.FontScalePercent), fontPercent,
             Math.Clamp(Settings.DefaultFontScalePercent, min, max), v => v >= min && v <= max) / 100;
