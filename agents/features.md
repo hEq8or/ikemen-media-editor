@@ -170,12 +170,6 @@ and constraints that are easy to miss when reading one code path in isolation.
 - **Panel contents follow the panel width**: a panel's contents stretch to the width the
   user gives the panel; no panel body caps its content at a fixed width. The Paint Tools
   stack and the Pending Changes editor follow this like the other panels.
-- **Collapsed side panel headers**: a folded side panel's strip is a fixed 32 wide, too
-  narrow for the panel content padding plus the toggle, so while a panel is folded its
-  header drops the side padding and centers the toggle in the strip. The top and
-  bottom padding stay, so the toggle keeps the expanded header's vertical spot.
-  Expanding (or Reset Panel Sizes) restores the header exactly as defined: the
-  padding resource is rebound and the saved header column widths go back.
 - **Sprite Tools swatch on reset**: the swatch grid's natural cell is `SpriteSwatchCellSize`
   (16, a 256px grid), so Reset Panel Sizes starts it at 256×256 when the tab is big enough
   (`PanelFitMaxPercent`).
@@ -190,9 +184,7 @@ and constraints that are easy to miss when reading one code path in isolation.
   ✕ docks it back expanded. Floating is a reset, not a saved state of its own: only
   panels floating at exit are saved (settings `FloatingPanels`, by body name) and reopen
   unactivated with their tab. A saved spot touching no monitor falls back to the docked one.
-  Reset Panel Sizes docks the current tab's panels and forgets them. The ⧉ button folds
-  with its panel: it hides while the panel is collapsed and returns when it expands, and
-  the panel fit never widens a collapsed strip.
+  Reset Panel Sizes docks the current tab's panels and forgets them.
 - **Panel header height**: a side panel's header row keeps its expanded height when the panel
   collapses (`UiPanelHeaderMinHeight`, rescaled with the font in `ApplyUiScale`). Collapsing
   hides the label, which at a large Font scale is the tallest thing in the row; without the
