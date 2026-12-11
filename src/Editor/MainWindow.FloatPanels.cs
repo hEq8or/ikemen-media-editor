@@ -308,32 +308,10 @@ public partial class MainWindow
         };
         header.PointerReleased += (_, e) => { if (ReferenceEquals(e.Pointer.Captured, header)) e.Pointer.Capture(null); };
 
-        // Set once the frame exists (below): holds an expanded window at least as wide as its header.
-        Action applyExpandedMinWidth = () => { };
-        // Rolled up: once the window has fitted itself to the header, its size is held there.
-        bool lockPending = false;
-        void UnlockRolledSize()
-        {
-            window.ClearValue(Window.MaxWidthProperty);
-            window.ClearValue(Window.MinHeightProperty);
-            window.ClearValue(Window.MaxHeightProperty);
-        }
-        window.Resized += (_, e) =>
-        {
-            if (!p.RolledUp || !lockPending || e.Reason == WindowResizeReason.User) return;
-            lockPending = false;
-            window.MinWidth = window.MaxWidth = e.ClientSize.Width;
-            window.MinHeight = window.MaxHeight = e.ClientSize.Height;
-        };
-        // A rescale changes the header's size: fit again, then hold the new size.
-        p.RefitRolledUp = () =>
-        {
-            if (!p.RolledUp) return;
-            UnlockRolledSize();
-            window.MinWidth = 0;
-            window.SizeToContent = SizeToContent.WidthAndHeight;
-            lockPending = true;
-        };
+        // Set once the frame exists (below): sizes the window from its header.
+        Action applySize = () => { };
+        // A rescale changes the header's size.
+        p.RefitRolledUp = () => applySize();
         p.SetRolledUp = rolled =>
         {
             bool expand = !rolled;
@@ -343,16 +321,18 @@ public partial class MainWindow
             p.RolledUp = rolled;
             p.Body.IsVisible = expand;
             rollUp.Content = expand ? "\u25B2" : "\u25BC";
-            // Rolled up, the window shrinks to fit its header and can't be resized until expanded again.
-            // Expanded, it is never narrower than a fitted side panel (PanelFitMinWidth).
-            // It stays a resizable window both ways and is held at its fitted size instead: turning
-            // CanResize off changes the Windows frame, and the header (with the roll-up button)
-            // moved down by the frame's top edge on every expand.
-            UnlockRolledSize();
-            window.MinWidth = expand ? PanelFitMinWidth : 0;
-            if (expand) applyExpandedMinWidth();
-            window.SizeToContent = expand ? SizeToContent.Manual : SizeToContent.WidthAndHeight;
-            lockPending = rolled;
+            // Rolled up, the window is exactly its header and can't be resized until expanded again.
+            // It stays a resizable window both ways, held at that size by min = max: turning CanResize
+            // off changes the Windows frame, and the header moved down by the frame's top edge on
+            // every expand. The size is computed, not left to SizeToContent, so it holds from the start.
+            window.SizeToContent = SizeToContent.Manual;
+            if (expand)
+            {
+                window.ClearValue(Window.MaxWidthProperty);
+                window.ClearValue(Window.MinHeightProperty);
+                window.ClearValue(Window.MaxHeightProperty);
+            }
+            applySize();
             if (expand && p.ExpandedSize.Width > 0)
             {
                 window.Width = p.ExpandedSize.Width;
@@ -374,21 +354,31 @@ public partial class MainWindow
         host.Bind(Border.PaddingProperty, host.GetResourceObservable("PanelContentPadding"));
         host.Bind(Border.BorderBrushProperty, host.GetResourceObservable("ThemeSeparator"));
 
-        // Expanded, the window is also never narrower than its header: at a large font the header
-        // outgrew PanelFitMinWidth, and at the narrowest width the close button sat past the right edge.
-        applyExpandedMinWidth = () =>
+        // The header's size: roll-up button, full title, close button, inside the frame's padding.
+        // Expanded, the window is never narrower than it (nor than PanelFitMinWidth): at a large font
+        // the header outgrew PanelFitMinWidth, and at the narrowest width the close button sat past
+        // the right edge. Rolled up, the window is exactly that size.
+        applySize = () =>
         {
-            if (p.RolledUp) return;
             var typeface = new Typeface(label.FontFamily, label.FontStyle, label.FontWeight);
-            double text = new FormattedText(label.Text ?? "", System.Globalization.CultureInfo.CurrentCulture,
-                FlowDirection.LeftToRight, typeface, label.FontSize, null).WidthIncludingTrailingWhitespace;
-            double header = rollUp.Width + close.Width + label.Margin.Left + label.Margin.Right + text
-                + host.Padding.Left + host.Padding.Right + host.BorderThickness.Left + host.BorderThickness.Right;
-            window.MinWidth = Math.Max(PanelFitMinWidth, Math.Ceiling(header));
+            var text = new FormattedText(label.Text ?? "", System.Globalization.CultureInfo.CurrentCulture,
+                FlowDirection.LeftToRight, typeface, label.FontSize, null);
+            double width = Math.Ceiling(rollUp.Width + close.Width + label.Margin.Left + label.Margin.Right
+                + text.WidthIncludingTrailingWhitespace
+                + host.Padding.Left + host.Padding.Right + host.BorderThickness.Left + host.BorderThickness.Right);
+            if (!p.RolledUp)
+            {
+                window.MinWidth = Math.Max(PanelFitMinWidth, width);
+                return;
+            }
+            double height = Math.Ceiling(Math.Max(Math.Max(rollUp.Height, close.Height), text.Height) + header.Margin.Bottom
+                + host.Padding.Top + host.Padding.Bottom + host.BorderThickness.Top + host.BorderThickness.Bottom);
+            window.MinWidth = window.MaxWidth = window.Width = width;
+            window.MinHeight = window.MaxHeight = window.Height = height;
         };
-        label.PropertyChanged += (_, e) => { if (e.Property.Name == nameof(TextBlock.FontSize)) applyExpandedMinWidth(); };
-        host.PropertyChanged += (_, e) => { if (e.Property == Border.PaddingProperty) applyExpandedMinWidth(); };
-        applyExpandedMinWidth();
+        label.PropertyChanged += (_, e) => { if (e.Property.Name == nameof(TextBlock.FontSize)) applySize(); };
+        host.PropertyChanged += (_, e) => { if (e.Property == Border.PaddingProperty) applySize(); };
+        applySize();
         return host;
     }
 
