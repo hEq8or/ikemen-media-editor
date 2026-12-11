@@ -317,16 +317,23 @@ public partial class MainWindow
                 window.Width = p.ExpandedSize.Width;
                 window.Height = p.ExpandedSize.Height;
             }
-            // Once the new frame and layout are in, move the window by however far the button moved,
-            // so the button stays under the pointer.
+            // Move the window by however far the button moved, so the button stays under the pointer.
+            // At once, before anything is drawn: the frame change moves the client area on screen
+            // right away, and the header sits at its top whatever the layout does. Moving only after
+            // the next layout showed the jump for a frame. A second check after layout catches the rest.
+            void KeepButtonInPlace(PixelPoint before)
+            {
+                if (!window.IsVisible) return;
+                var after = rollUp.PointToScreen(default);
+                if (after == before) return;
+                var at = window.Position;
+                window.Position = new PixelPoint(at.X + before.X - after.X, at.Y + before.Y - after.Y);
+            }
             if (buttonBefore is { } before)
-                Dispatcher.UIThread.Post(() =>
-                {
-                    if (!window.IsVisible) return;
-                    var after = rollUp.PointToScreen(default);
-                    var at = window.Position;
-                    window.Position = new PixelPoint(at.X + before.X - after.X, at.Y + before.Y - after.Y);
-                }, DispatcherPriority.Background);
+            {
+                KeepButtonInPlace(before);
+                Dispatcher.UIThread.Post(() => KeepButtonInPlace(before), DispatcherPriority.Background);
+            }
         };
         rollUp.Click += (_, _) => p.SetRolledUp?.Invoke(!p.RolledUp);
         close.Click += (_, _) => Dock(p, closeWindow: true);
