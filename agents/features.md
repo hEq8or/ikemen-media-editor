@@ -976,7 +976,8 @@ and constraints that are easy to miss when reading one code path in isolation.
 - **Row label alignment** (Preferences): each page is a shared-size scope and every `Row` label
   column is in its `PreferencesLabel` group (floored at 230), so a page's fields line up in one
   column at any Font size instead of forming a staircase when a long label outgrows the minimum.
-  Layout does the measuring, so the width follows font changes and the preview with no code.
+  Layout does the measuring. The group appears to only grow (a preview from Font 200 back to 100
+  kept the wide column), so each page's scope is rebuilt when the dialog's font size changes.
 - **Preferences page size**: all pages sit in one grid cell and stay in layout; only the selected
   one shows (hidden ones: opacity 0, no hit testing, no Tab focus). The cell is the largest page, so
   every tab has one size and a preview that rescales the UI resizes them in the same layout pass.
