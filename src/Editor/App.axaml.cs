@@ -86,6 +86,7 @@ public partial class App : Application
             {
                 StepNumberBoxesOnDown();
                 CenterToggleMarks();
+                NumberBoxWidth.Register();
                 var splash = new SplashWindow();
                 desktop.MainWindow = splash;
                 splash.Show();

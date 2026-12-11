@@ -1014,7 +1014,7 @@ and constraints that are easy to miss when reading one code path in isolation.
   read it when built). Covers the sprite import dialog, the Keyboard Shortcuts list and the
   Preferences General page.
 - **Short field widths** (Preferences): a field whose longest text is known (the color hex
-  boxes at 7 characters, the opacity boxes beside the 0-100 sliders at 3) keeps a minimum
+  boxes at 7 characters; number boxes size themselves, see Number box width) keeps a minimum
   width from its character count at the current font (`Dialogs.FitChars`), so a larger Font
   size widens the field instead of clipping its text; the built width still applies at 100%.
 - **Separators**: draggable ones are `PanelSeparatorWidth` bars in `ThemeSeparator`; fixed ones are
@@ -1032,6 +1032,9 @@ and constraints that are easy to miss when reading one code path in isolation.
   The shortcuts page asks for no room (`FillOnlyPanel`): it takes that size and scrolls. Don't
   measure the live pages by hand: measuring them at an unbounded size left the number boxes drawn
   left-aligned after a Button size change.
+- **Number box width**: every NumericUpDown is as wide as the longest value in its range at its own
+  font (5 digits for 0-65535, 3 for 0-255, plus a sign or the format's decimals), plus its spinner
+  (`NumberBoxWidth`, registered in `App`). No box sets a pixel Width; boxes are centered in their slot.
 - **Themes**: themes live in `themes/` beside the exe, user ones included. `Chrome` (`ThemeChromeBg`)
   colors the window, menu bar, project tab strip, status bar and unselected project and sub-tabs a shade
   apart from `Panel`; the
