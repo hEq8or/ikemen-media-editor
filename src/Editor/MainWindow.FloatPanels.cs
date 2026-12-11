@@ -29,6 +29,7 @@ public partial class MainWindow
         public bool RolledUp;
         public Size ExpandedSize;
         public Action<bool>? SetRolledUp;
+        public Action? RefitRolledUp;
         public Panel? DockParent;
         public int DockIndex, DockRow;
         public readonly List<(Control Control, bool Visible)> Hidden = new();
@@ -150,6 +151,7 @@ public partial class MainWindow
         p.Window = null;
         p.RolledUp = false;
         p.SetRolledUp = null;
+        p.RefitRolledUp = null;
         try
         {
             if (p.Body.Parent is Panel floating) floating.Children.Remove(p.Body);
@@ -292,6 +294,30 @@ public partial class MainWindow
         };
         header.PointerReleased += (_, e) => { if (ReferenceEquals(e.Pointer.Captured, header)) e.Pointer.Capture(null); };
 
+        // Rolled up: once the window has fitted itself to the header, its size is held there.
+        bool lockPending = false;
+        void UnlockRolledSize()
+        {
+            window.ClearValue(Window.MaxWidthProperty);
+            window.ClearValue(Window.MinHeightProperty);
+            window.ClearValue(Window.MaxHeightProperty);
+        }
+        window.Resized += (_, e) =>
+        {
+            if (!p.RolledUp || !lockPending || e.Reason == WindowResizeReason.User) return;
+            lockPending = false;
+            window.MinWidth = window.MaxWidth = e.ClientSize.Width;
+            window.MinHeight = window.MaxHeight = e.ClientSize.Height;
+        };
+        // A rescale changes the header's size: fit again, then hold the new size.
+        p.RefitRolledUp = () =>
+        {
+            if (!p.RolledUp) return;
+            UnlockRolledSize();
+            window.MinWidth = 0;
+            window.SizeToContent = SizeToContent.WidthAndHeight;
+            lockPending = true;
+        };
         p.SetRolledUp = rolled =>
         {
             bool expand = !rolled;
@@ -303,9 +329,13 @@ public partial class MainWindow
             rollUp.Content = expand ? "\u25B2" : "\u25BC";
             // Rolled up, the window shrinks to fit its header and can't be resized until expanded again.
             // Expanded, it is never narrower than a fitted side panel (PanelFitMinWidth).
+            // It stays a resizable window both ways and is held at its fitted size instead: turning
+            // CanResize off changes the Windows frame, and the header (with the roll-up button)
+            // moved down by the frame's top edge on every expand.
+            UnlockRolledSize();
             window.MinWidth = expand ? PanelFitMinWidth : 0;
-            window.CanResize = expand;
             window.SizeToContent = expand ? SizeToContent.Manual : SizeToContent.WidthAndHeight;
+            lockPending = rolled;
             if (expand && p.ExpandedSize.Width > 0)
             {
                 window.Width = p.ExpandedSize.Width;
