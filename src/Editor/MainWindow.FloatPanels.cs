@@ -3,7 +3,6 @@ using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Layout;
-using Avalonia.Media;
 using Avalonia.Threading;
 
 namespace Editor;
@@ -30,7 +29,6 @@ public partial class MainWindow
         public bool RolledUp;
         public Size ExpandedSize;
         public Action<bool>? SetRolledUp;
-        public Action? RefitRolledUp;
         public Panel? DockParent;
         public int DockIndex, DockRow;
         public readonly List<(Control Control, bool Visible)> Hidden = new();
@@ -156,7 +154,6 @@ public partial class MainWindow
         p.Window = null;
         p.RolledUp = false;
         p.SetRolledUp = null;
-        p.RefitRolledUp = null;
         try
         {
             if (p.Body.Parent is Panel floating) floating.Children.Remove(p.Body);
@@ -308,36 +305,41 @@ public partial class MainWindow
         };
         header.PointerReleased += (_, e) => { if (ReferenceEquals(e.Pointer.Captured, header)) e.Pointer.Capture(null); };
 
-        // Set once the frame exists (below): sizes the window from its header.
+        // Set once the frame exists (below): holds an expanded window at least as wide as its header.
         Action applySize = () => { };
-        // A rescale changes the header's size.
-        p.RefitRolledUp = () => applySize();
         p.SetRolledUp = rolled =>
         {
             bool expand = !rolled;
             if (expand == p.Body.IsVisible) return;
             if (rolled && window.IsVisible) p.ExpandedSize = window.ClientSize;
             else if (rolled) p.ExpandedSize = new Size(window.Width, window.Height); // not shown yet
+            // Where the roll-up button is on screen now: toggling CanResize below changes the Windows
+            // frame, which moved the header (and this button) by the frame's top edge.
+            PixelPoint? buttonBefore = window.IsVisible ? rollUp.PointToScreen(default) : null;
             p.RolledUp = rolled;
             p.Body.IsVisible = expand;
             rollUp.Content = expand ? "\u25B2" : "\u25BC";
-            // Rolled up, the window is exactly its header and can't be resized until expanded again.
-            // It stays a resizable window both ways, held at that size by min = max: turning CanResize
-            // off changes the Windows frame, and the header moved down by the frame's top edge on
-            // every expand. The size is computed, not left to SizeToContent, so it holds from the start.
-            window.SizeToContent = SizeToContent.Manual;
-            if (expand)
-            {
-                window.ClearValue(Window.MaxWidthProperty);
-                window.ClearValue(Window.MinHeightProperty);
-                window.ClearValue(Window.MaxHeightProperty);
-            }
-            applySize();
+            // Rolled up, the window shrinks to fit its header and can't be resized until expanded again.
+            // Expanded, it is never narrower than a fitted side panel (PanelFitMinWidth) nor its header.
+            window.MinWidth = expand ? PanelFitMinWidth : 0;
+            if (expand) applySize();
+            window.CanResize = expand;
+            window.SizeToContent = expand ? SizeToContent.Manual : SizeToContent.WidthAndHeight;
             if (expand && p.ExpandedSize.Width > 0)
             {
                 window.Width = p.ExpandedSize.Width;
                 window.Height = p.ExpandedSize.Height;
             }
+            // Once the new frame and layout are in, move the window by however far the button moved,
+            // so the button stays under the pointer.
+            if (buttonBefore is { } before)
+                Dispatcher.UIThread.Post(() =>
+                {
+                    if (!window.IsVisible) return;
+                    var after = rollUp.PointToScreen(default);
+                    var at = window.Position;
+                    window.Position = new PixelPoint(at.X + before.X - after.X, at.Y + before.Y - after.Y);
+                }, DispatcherPriority.Background);
         };
         rollUp.Click += (_, _) => p.SetRolledUp?.Invoke(!p.RolledUp);
         close.Click += (_, _) => Dock(p, closeWindow: true);
@@ -354,29 +356,18 @@ public partial class MainWindow
         host.Bind(Border.PaddingProperty, host.GetResourceObservable("PanelContentPadding"));
         host.Bind(Border.BorderBrushProperty, host.GetResourceObservable("ThemeSeparator"));
 
-        // The header's size: roll-up button, full title, close button, inside the frame's padding.
-        // Expanded, the window is never narrower than it (nor than PanelFitMinWidth): at a large font
-        // the header outgrew PanelFitMinWidth, and at the narrowest width the close button sat past
-        // the right edge. Rolled up, the window is exactly that size. The header measures itself in
-        // the window, styles and fonts applied (a sum of its parts' sizes came out short), so this
-        // waits until the window is shown.
+        // Expanded, the window is never narrower than its header (roll-up button, full title, close
+        // button) inside the frame's padding: at a large font the header outgrew PanelFitMinWidth, and
+        // at the narrowest width the close button sat past the right edge. The header measures itself
+        // in the shown window, styles and fonts applied.
         applySize = () =>
         {
-            if (!window.IsVisible) return;
+            if (!window.IsVisible || p.RolledUp) return;
             header.Measure(Size.Infinity);
-            var need = header.DesiredSize; // its bottom margin included
+            double need = header.DesiredSize.Width;
             header.InvalidateMeasure(); // the next layout pass measures it at its real width again
-            double width = Math.Ceiling(need.Width + host.Padding.Left + host.Padding.Right
-                + host.BorderThickness.Left + host.BorderThickness.Right);
-            if (!p.RolledUp)
-            {
-                window.MinWidth = Math.Max(PanelFitMinWidth, width);
-                return;
-            }
-            double height = Math.Ceiling(need.Height + host.Padding.Top + host.Padding.Bottom
-                + host.BorderThickness.Top + host.BorderThickness.Bottom);
-            window.MinWidth = window.MaxWidth = window.Width = width;
-            window.MinHeight = window.MaxHeight = window.Height = height;
+            window.MinWidth = Math.Max(PanelFitMinWidth, Math.Ceiling(need + host.Padding.Left + host.Padding.Right
+                + host.BorderThickness.Left + host.BorderThickness.Right));
         };
         // Shown again after a tab change too: a change while hidden was skipped.
         window.PropertyChanged += (_, e) => { if (e.Property == Visual.IsVisibleProperty && window.IsVisible) applySize(); };
