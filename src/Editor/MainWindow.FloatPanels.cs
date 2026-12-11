@@ -303,6 +303,9 @@ public partial class MainWindow
             // Where the roll-up button is on screen now: toggling CanResize below changes the Windows
             // frame, which moved the header (and this button) by the frame's top edge.
             PixelPoint? buttonBefore = window.IsVisible ? rollUp.PointToScreen(default) : null;
+            // Hidden from the screen (not hidden as a window) until it is back in place: moving it at once
+            // still showed the frame change for a moment.
+            bool cloaked = buttonBefore is not null && OperatingSystem.IsWindows() && WinCloak.Set(window, true);
             p.RolledUp = rolled;
             p.Body.IsVisible = expand;
             rollUp.Content = expand ? "\u25B2" : "\u25BC";
@@ -332,7 +335,11 @@ public partial class MainWindow
             if (buttonBefore is { } before)
             {
                 KeepButtonInPlace(before);
-                Dispatcher.UIThread.Post(() => KeepButtonInPlace(before), DispatcherPriority.Background);
+                Dispatcher.UIThread.Post(() =>
+                {
+                    KeepButtonInPlace(before);
+                    if (cloaked && OperatingSystem.IsWindows()) WinCloak.Set(window, false);
+                }, DispatcherPriority.Background);
             }
         };
         rollUp.Click += (_, _) => p.SetRolledUp?.Invoke(!p.RolledUp);
