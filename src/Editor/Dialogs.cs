@@ -4630,6 +4630,11 @@ public static partial class Dialogs
                 {
                     page.Width = w;
                     page.Height = h;
+                    // The free measure above laid every control out for an unbounded size, and a
+                    // control whose own properties did not change keeps that layout: a centered
+                    // NumericUpDown value then draws at the left edge. Invalidate again so the next
+                    // layout pass measures each control again at its real size.
+                    foreach (var part in page.GetVisualDescendants().OfType<Layoutable>()) part.InvalidateMeasure();
                 }
                 shortcutsPage.Width = w;
                 shortcutsPage.Height = h;
