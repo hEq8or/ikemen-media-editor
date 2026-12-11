@@ -4635,6 +4635,19 @@ public static partial class Dialogs
             foreach (var child in Children) child.Measure(availableSize);
             return default;
         }
+
+        // Measured again at the size it gets: the first measure is unbounded in a dialog that sizes to
+        // its content, and the shortcuts list, laid out for all its rows at full width, spilled past
+        // the window instead of scrolling.
+        protected override Avalonia.Size ArrangeOverride(Avalonia.Size finalSize)
+        {
+            foreach (var child in Children)
+            {
+                child.Measure(finalSize);
+                child.Arrange(new Avalonia.Rect(finalSize));
+            }
+            return finalSize;
+        }
     }
 
     /// <summary>Keeps a short field wide enough for its text when the font grows: the minimum width
