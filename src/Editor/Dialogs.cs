@@ -4376,17 +4376,27 @@ public static partial class Dialogs
         // shown; the settled width therefore only grows until the font size
         // changes, when it is settled again from the new size's measures.
         double settledLabelWidth = 230, settledAtSize = double.NaN;
+        // The size the labels render at: every window's FontSize is styled from the
+        // ControlContentThemeFontSize resource (App.axaml), which ApplyUiScale and the
+        // Preferences preview set. Read the resource itself: the dialog's own FontSize
+        // still reads the default while it is being built, so rows aligned then were
+        // too narrow and the fields slid right as the dialog opened.
+        double LabelFontSize() =>
+            Avalonia.Application.Current?.Resources.TryGetValue("ControlContentThemeFontSize", out var v) == true && v is double d
+                ? d : scaleWindow?.FontSize ?? double.NaN;
         void AlignRowLabels()
         {
+            double size = LabelFontSize();
             double widest = 230;
             foreach (var label in rowLabels)
             {
-                var typeface = new Typeface(label.FontFamily, label.FontStyle, label.FontWeight, label.FontStretch);
+                // The family the labels inherit from the dialog, not the label's own: a label not
+                // in the visual tree yet reports the default family.
+                var typeface = new Typeface(scaleWindow?.FontFamily ?? label.FontFamily, label.FontStyle, label.FontWeight, label.FontStretch);
                 var text = new FormattedText(label.Text ?? "", CultureInfo.InvariantCulture, FlowDirection.LeftToRight,
-                    typeface, scaleWindow?.FontSize ?? label.FontSize, Brushes.Black);
+                    typeface, double.IsNaN(size) ? label.FontSize : size, Brushes.Black);
                 widest = Math.Max(widest, text.Width);
             }
-            double size = scaleWindow?.FontSize ?? double.NaN;
             if (size != settledAtSize)
             {
                 settledAtSize = size;
@@ -4421,7 +4431,8 @@ public static partial class Dialogs
             CanResize = false,
             ShowInTaskbar = false,
         };
-        scaleWindow = dialog; // AlignRowLabels measures at the dialog's font size (see above)
+        scaleWindow = dialog; // AlignRowLabels measures with the dialog's font family (see above)
+        dialog.ApplyStyling(); // so its styled font family is in place before the rows are aligned
         dialog.Bind(Window.BackgroundProperty, dialog.GetResourceObservable("ThemePanelBg"));
         dialog.Bind(Window.ForegroundProperty, dialog.GetResourceObservable("ThemeText"));
 
