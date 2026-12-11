@@ -4357,66 +4357,15 @@ public static partial class Dialogs
             t.Bind(TextBlock.ForegroundProperty, t.GetResourceObservable("ThemeMutedText")); // follows the theme preview
             return t;
         }
-        // Each row sizes its own label column, so a label that outgrows the column
-        // minimum pushes only its own field right and the fields form a staircase
-        // at larger fonts. The row labels therefore share one width: the widest
-        // label in the dialog, floored at the column minimum. Recomputed whenever
-        // a label's font size changes, so a preview that rescales the UI realigns
-        // the fields in step. The measure reads the dialog's font size, not each
-        // label's own: a label on a page that has not been shown yet still reports
-        // the font size it picked up while the dialog was being built, so its own
-        // size can be stale, and a width settled on it kept the fields shifted
-        // until that page was first opened and a recompute happened to follow.
-        Window? scaleWindow = null;
-        var rowLabels = new List<TextBlock>();
-        // The widest width settled at the current font size. A label on a page
-        // that is not showing measures narrower than it renders (see the tab
-        // change recompute below), so a recompute that happens while a page
-        // is hidden would unlearn the width that page settled at when it was
-        // shown; the settled width therefore only grows until the font size
-        // changes, when it is settled again from the new size's measures.
-        double settledLabelWidth = 230, settledAtSize = double.NaN;
-        // The size the labels render at: every window's FontSize is styled from the
-        // ControlContentThemeFontSize resource (App.axaml), which ApplyUiScale and the
-        // Preferences preview set. Read the resource itself: the dialog's own FontSize
-        // still reads the default while it is being built, so rows aligned then were
-        // too narrow and the fields slid right as the dialog opened.
-        double LabelFontSize() =>
-            Avalonia.Application.Current?.Resources.TryGetValue("ControlContentThemeFontSize", out var v) == true && v is double d
-                ? d : scaleWindow?.FontSize ?? double.NaN;
-        void AlignRowLabels()
-        {
-            double size = LabelFontSize();
-            double widest = 230;
-            foreach (var label in rowLabels)
-            {
-                // The family the labels inherit from the dialog, not the label's own: a label not
-                // in the visual tree yet reports the default family.
-                var typeface = new Typeface(scaleWindow?.FontFamily ?? label.FontFamily, label.FontStyle, label.FontWeight, label.FontStretch);
-                var text = new FormattedText(label.Text ?? "", CultureInfo.InvariantCulture, FlowDirection.LeftToRight,
-                    typeface, double.IsNaN(size) ? label.FontSize : size, Brushes.Black);
-                widest = Math.Max(widest, text.Width);
-            }
-            if (size != settledAtSize)
-            {
-                settledAtSize = size;
-                settledLabelWidth = 230;
-            }
-            settledLabelWidth = Math.Max(settledLabelWidth, Math.Ceiling(widest));
-            foreach (var label in rowLabels) label.Width = settledLabelWidth;
-        }
-
         Grid Row(string label, Control control)
         {
-            // The label column grows past 230 when a larger font needs it, instead of clipping
-            var g = new Grid { ColumnDefinitions = { new ColumnDefinition { Width = GridLength.Auto, MinWidth = 230 }, new ColumnDefinition { Width = GridLength.Auto } } };
+            // The label column grows past 230 when a larger font needs it, instead of clipping.
+            // Every row's label column shares one width within its page (Page sets the scope),
+            // so a long label moves all of the page's fields together instead of only its own:
+            // otherwise the fields form a staircase at larger fonts. Layout measures the labels
+            // as they render, so the width follows every font change and preview by itself.
+            var g = new Grid { ColumnDefinitions = { new ColumnDefinition { Width = GridLength.Auto, MinWidth = 230, SharedSizeGroup = "PreferencesLabel" }, new ColumnDefinition { Width = GridLength.Auto } } };
             var t = new TextBlock { Text = label, VerticalAlignment = VerticalAlignment.Center };
-            rowLabels.Add(t);
-            t.PropertyChanged += (_, e) =>
-            {
-                if (e.Property == TextBlock.FontSizeProperty) AlignRowLabels();
-            };
-            AlignRowLabels();
             Grid.SetColumn(control, 1);
             g.Children.Add(t);
             g.Children.Add(control);
@@ -4431,8 +4380,6 @@ public static partial class Dialogs
             CanResize = false,
             ShowInTaskbar = false,
         };
-        scaleWindow = dialog; // AlignRowLabels measures with the dialog's font family (see above)
-        dialog.ApplyStyling(); // so its styled font family is in place before the rows are aligned
         dialog.Bind(Window.BackgroundProperty, dialog.GetResourceObservable("ThemePanelBg"));
         dialog.Bind(Window.ForegroundProperty, dialog.GetResourceObservable("ThemeText"));
 
@@ -4594,7 +4541,12 @@ public static partial class Dialogs
             return t;
         }
 
-        Control Page(Control content) => new Border { Padding = new Avalonia.Thickness(0, PreferencesPageTop, 0, 0), Child = content };
+        Control Page(Control content)
+        {
+            var page = new Border { Padding = new Avalonia.Thickness(0, PreferencesPageTop, 0, 0), Child = content };
+            Grid.SetIsSharedSizeScope(page, true); // the Row label columns align within the page
+            return page;
+        }
         var generalPage = Page(general);
         var appearancePage = Page(appearance);
         var backgroundPage = Page(backgroundTab);
@@ -4686,27 +4638,6 @@ public static partial class Dialogs
             },
         };
         preferenceTabsRef = preferenceTabs;
-        // A page's labels measure narrower until the page has been shown: the
-        // glyph typeface behind the shared font family resolves fully only
-        // once the labels are presented, and neither the family nor the size
-        // property changes when that happens, so the per-label recompute
-        // never follows on its own (verified at Font size 200: every label
-        // on an unshown page measured about 3.5% under its rendered width,
-        // and the longest ones - two Appearance rows and a Clsn row - ended
-        // up wider than the shared width and slid under their fields).
-        // Realign once a tab change has settled, when the newly shown page
-        // measures as it renders.
-        bool alignQueued = false;
-        preferenceTabs.SelectionChanged += (_, _) =>
-        {
-            if (alignQueued) return;
-            alignQueued = true;
-            Avalonia.Threading.Dispatcher.UIThread.Post(() =>
-            {
-                alignQueued = false;
-                AlignRowLabels();
-            }, Avalonia.Threading.DispatcherPriority.Background);
-        };
         if (startTab is not null)
             preferenceTabs.SelectedItem = preferenceTabs.Items.OfType<TabItem>().FirstOrDefault(t => Equals(t.Header, startTab));
 
@@ -4739,14 +4670,6 @@ public static partial class Dialogs
         dialog.Closed += (_, _) => { closed = true; result.TrySetResult(null); };
 
         ready = true;
-        // The rows were aligned while the dialog was being built, when its font
-        // size still read as the default: the window's styled size settles only
-        // as the dialog opens, and each label's own size change fires before it
-        // does, so every recompute during the opening still measured at the
-        // default and a dialog opened at a larger Font size kept the built
-        // width, its fields sitting over the labels. Align once more now that
-        // the size has settled.
-        dialog.Opened += (_, _) => AlignRowLabels();
         dialog.ShowModal(owner);
         return result.Task;
     }

@@ -1020,20 +1020,10 @@ and constraints that are easy to miss when reading one code path in isolation.
   outlines (`TabAndBarLineWidth`, Preferences > Appearance "Tab and bar line width", separate
   from the panel separators). Floating panel windows outline with `PanelSeparatorWidth`. The Paint panel resizes like the other side panels (settings.json `SpritesPaintWidth`;
   null fits its contents).
-- **Row label alignment** (Preferences): every labeled row shares one label width, the widest
-  label in the dialog at the current font (floored at the 230 column minimum), so the fields
-  line up in one column at any Font size instead of forming a staircase when a long label
-  outgrows the minimum (`AlignRowLabels` in `PromptPreferences`, recomputed on font changes).
-  The measure reads the dialog's font size: a label on a page not shown yet reports the font
-  size it picked up while the dialog was being built, which can be stale. The dialog's own
-  size settles only as it opens (each label's size change fires before it does), so the rows
-  align once more on `Opened`; before that, a dialog opened at a larger Font size kept the
-  width measured at the default size and its fields sat over the labels. A label also
-  measures narrower until its page has been shown: the glyph typeface behind the shared
-  font family resolves fully only once the labels are presented, and no property change
-  follows when that happens, so the rows align again after a tab change settles, and the
-  settled width only grows at a given font size (a hidden page measures under its rendered
-  width, so a later recompute must not unlearn what a shown page settled).
+- **Row label alignment** (Preferences): each page is a shared-size scope and every `Row` label
+  column is in its `PreferencesLabel` group (floored at 230), so a page's fields line up in one
+  column at any Font size instead of forming a staircase when a long label outgrows the minimum.
+  Layout does the measuring, so the width follows font changes and the preview with no code.
 - **Themes**: themes live in `themes/` beside the exe, user ones included. `Chrome` (`ThemeChromeBg`)
   colors the window, menu bar, project tab strip, status bar and unselected project and sub-tabs a shade
   apart from `Panel`; the
