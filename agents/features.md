@@ -1026,6 +1026,12 @@ and constraints that are easy to miss when reading one code path in isolation.
   column is in its `PreferencesLabel` group (floored at 230), so a page's fields line up in one
   column at any Font size instead of forming a staircase when a long label outgrows the minimum.
   Layout does the measuring, so the width follows font changes and the preview with no code.
+- **Preferences page size**: all pages sit in one grid cell and stay in layout; only the selected
+  one shows (hidden ones: opacity 0, no hit testing, no Tab focus). The cell is the largest page, so
+  every tab has one size and a preview that rescales the UI resizes them in the same layout pass.
+  The shortcuts page asks for no room (`FillOnlyPanel`): it takes that size and scrolls. Don't
+  measure the live pages by hand: measuring them at an unbounded size left the number boxes drawn
+  left-aligned after a Button size change.
 - **Themes**: themes live in `themes/` beside the exe, user ones included. `Chrome` (`ThemeChromeBg`)
   colors the window, menu bar, project tab strip, status bar and unselected project and sub-tabs a shade
   apart from `Panel`; the
