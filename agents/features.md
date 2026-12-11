@@ -190,7 +190,8 @@ and constraints that are easy to miss when reading one code path in isolation.
   button stays in the window at large fonts; rolled up it has no minimum width, so it still shrinks to its header. Rolling up or
   expanding toggles `CanResize`, which changes the Windows frame and moved the header by the frame's
   top edge; the window then moves at once (before anything is drawn, rechecked after layout) by
-  however far the roll-up button moved, so the button stays put.
+  however far the roll-up button moved, so the button stays put. On Windows the window is
+  cloaked (DWM) from just before the frame change until it is back in place, so the change isn't seen.
   ✕ docks it back expanded. Floating is a reset, not a saved state of its own: only
   panels floating at exit are saved (settings `FloatingPanels`, by body name) and reopen
   unactivated with their tab. A saved spot touching no monitor falls back to the docked one.
