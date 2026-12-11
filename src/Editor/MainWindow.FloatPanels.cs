@@ -357,28 +357,36 @@ public partial class MainWindow
         // The header's size: roll-up button, full title, close button, inside the frame's padding.
         // Expanded, the window is never narrower than it (nor than PanelFitMinWidth): at a large font
         // the header outgrew PanelFitMinWidth, and at the narrowest width the close button sat past
-        // the right edge. Rolled up, the window is exactly that size.
+        // the right edge. Rolled up, the window is exactly that size. The header measures itself in
+        // the window, styles and fonts applied (a sum of its parts' sizes came out short), so this
+        // waits until the window is shown.
         applySize = () =>
         {
-            var typeface = new Typeface(label.FontFamily, label.FontStyle, label.FontWeight);
-            var text = new FormattedText(label.Text ?? "", System.Globalization.CultureInfo.CurrentCulture,
-                FlowDirection.LeftToRight, typeface, label.FontSize, null);
-            double width = Math.Ceiling(rollUp.Width + close.Width + label.Margin.Left + label.Margin.Right
-                + text.WidthIncludingTrailingWhitespace
-                + host.Padding.Left + host.Padding.Right + host.BorderThickness.Left + host.BorderThickness.Right);
+            if (!window.IsVisible) return;
+            header.Measure(Size.Infinity);
+            var need = header.DesiredSize; // its bottom margin included
+            header.InvalidateMeasure(); // the next layout pass measures it at its real width again
+            double width = Math.Ceiling(need.Width + host.Padding.Left + host.Padding.Right
+                + host.BorderThickness.Left + host.BorderThickness.Right);
             if (!p.RolledUp)
             {
                 window.MinWidth = Math.Max(PanelFitMinWidth, width);
                 return;
             }
-            double height = Math.Ceiling(Math.Max(Math.Max(rollUp.Height, close.Height), text.Height) + header.Margin.Bottom
-                + host.Padding.Top + host.Padding.Bottom + host.BorderThickness.Top + host.BorderThickness.Bottom);
+            double height = Math.Ceiling(need.Height + host.Padding.Top + host.Padding.Bottom
+                + host.BorderThickness.Top + host.BorderThickness.Bottom);
             window.MinWidth = window.MaxWidth = window.Width = width;
             window.MinHeight = window.MaxHeight = window.Height = height;
         };
-        label.PropertyChanged += (_, e) => { if (e.Property.Name == nameof(TextBlock.FontSize)) applySize(); };
+        // Shown again after a tab change too: a change while hidden was skipped.
+        window.PropertyChanged += (_, e) => { if (e.Property == Visual.IsVisibleProperty && window.IsVisible) applySize(); };
+        window.Opened += (_, _) => applySize();
+        label.PropertyChanged += (_, e) =>
+        {
+            if (e.Property.Name is nameof(TextBlock.FontSize) or nameof(TextBlock.FontFamily) or nameof(TextBlock.FontWeight))
+                applySize();
+        };
         host.PropertyChanged += (_, e) => { if (e.Property == Border.PaddingProperty) applySize(); };
-        applySize();
         return host;
     }
 
