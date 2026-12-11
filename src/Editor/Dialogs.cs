@@ -4571,6 +4571,19 @@ public static partial class Dialogs
             }
         }
         preferenceTabs.SelectionChanged += (_, _) => ShowSelectedPage();
+        // After a preview shrinks the font, a page's label column kept the larger width it had (seen at
+        // Font 200 back to 100; reopening fixed it), so the shared-size group seems to only grow. Rebuilding
+        // each page's scope when the font changes lets the column measure from scratch.
+        var labelScopes = new[] { generalPage, appearancePage, backgroundPage, crosshairPage, clsnPage };
+        dialog.PropertyChanged += (_, e) =>
+        {
+            if (e.Property.Name != nameof(Window.FontSize)) return;
+            foreach (var page in labelScopes)
+            {
+                Grid.SetIsSharedSizeScope(page, false);
+                Grid.SetIsSharedSizeScope(page, true);
+            }
+        };
         if (startTab is not null) preferenceTabs.SelectedIndex = Math.Max(0, Array.IndexOf(headers, startTab));
         ShowSelectedPage();
 
