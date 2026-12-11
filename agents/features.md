@@ -186,7 +186,9 @@ and constraints that are easy to miss when reading one code path in isolation.
   into an owned window at the docked size and spot; the onion skins don't float. The window
   has no system title bar, drags by hand so Windows doesn't snap it, and rolls up to its
   header. Expanded, it is never narrower than `PanelFitMinWidth` (the narrowest a docked side
-  panel is fitted to); rolled up it has no minimum width, so it still shrinks to its header.
+  panel is fitted to); rolled up it has no minimum width, so it still shrinks to its header. It stays a
+  resizable window rolled up too, held at its fitted size (min = max): turning `CanResize` off changed the
+  Windows frame, and the header moved down by the frame's top edge on every expand.
   ✕ docks it back expanded. Floating is a reset, not a saved state of its own: only
   panels floating at exit are saved (settings `FloatingPanels`, by body name) and reopen
   unactivated with their tab. A saved spot touching no monitor falls back to the docked one.
