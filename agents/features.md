@@ -167,6 +167,12 @@ and constraints that are easy to miss when reading one code path in isolation.
   share the height by ratio (settings `SoundsWaveformShare`, 0-1, from the splitter), so a short
   window shrinks both instead of pushing the playback buttons out. In the Sprites, Palettes and Sounds
   list panels the filter and list scroll on a short panel while the button rows stay pinned below.
+  A panel folded while its fit is pending keeps its strip; the fit waits and runs once the
+  panel unfolds. Folding makes the header label invisible but keeps it in layout
+  (`ShowFoldedLabel`), so the header keeps its expanded height and the toggle doesn't jump at
+  large fonts. The folded toggle spans the header, centered, with the side padding dropped
+  (`SetFoldedToggle`), so it sits in the middle of the `CollapsedPanelWidth` strip at any
+  Panel content inset.
 - **Panel contents follow the panel width**: a panel's contents stretch to the width the
   user gives the panel; no panel body caps its content at a fixed width. The Paint Tools
   stack and the Pending Changes editor follow this like the other panels.

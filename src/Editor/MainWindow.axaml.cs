@@ -1140,6 +1140,7 @@ public partial class MainWindow : Window
     {
         base.OnOpened(e);
         RestorePanelSizes();
+        SyncFloatButtons(); // their first state comes from the panels, not the XAML defaults
         RestoreFloatingPanels(Tabs?.SelectedIndex ?? 0);
         SyncViewMenu();
         SyncUndoMenu();
@@ -2216,7 +2217,12 @@ public partial class MainWindow : Window
         bool fitted = false;
         foreach (int col in new[] { 0, 4 })
         {
-            if (!_pendingPanelFit.Remove((grid, col))) continue;
+            if (!_pendingPanelFit.Contains((grid, col))) continue;
+            // A folded panel keeps its strip: fitting now would widen it to a body that isn't shown.
+            // The fit stays pending and runs on the first layout after the panel unfolds.
+            if (grid.Children.FirstOrDefault(c => Grid.GetColumn(c) == col && c is not GridSplitter) is { } host
+                && _preCollapseWidths.Keys.Any(body => !body.IsVisible && host.IsVisualAncestorOf(body))) continue;
+            _pendingPanelFit.Remove((grid, col));
             if (col >= grid.ColumnDefinitions.Count || !grid.ColumnDefinitions[col].Width.IsAbsolute) continue;
             var panel = grid.Children.FirstOrDefault(c => Grid.GetColumn(c) == col && c is not GridSplitter);
             if (panel is null || !panel.IsVisible) continue; // floating
