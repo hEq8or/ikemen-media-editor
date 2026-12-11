@@ -399,9 +399,9 @@ public sealed class Settings
         public double? AnimActionsWidth { get; set; }
         public double? AnimFramePanelWidth { get; set; }
         public double? SoundsListWidth { get; set; }
-        /// <summary>Old pixel height of the waveform row. The row is star-sized now, so a saved
-        /// value is ignored on load and cleared on save.</summary>
-        public double? SoundsWaveformHeight { get; set; }
+        /// <summary>The waveform row's share of the height it splits with the row below (0-1, exclusive),
+        /// as its splitter left it. A share rather than pixels, so the row still shrinks in a short window.</summary>
+        public double? SoundsWaveformShare { get; set; }
         /// <summary>Narrowest a side panel gets, in pixels, whether fitted, dragged or restored.</summary>
         public double PanelFitMinWidth { get; set; } = DefaultPanelFitMinWidth;
         /// <summary>Reset Panel Sizes: widest a fitted side panel gets, as a percentage of its tab.</summary>

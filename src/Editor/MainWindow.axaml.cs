@@ -2161,10 +2161,11 @@ public partial class MainWindow : Window
                 Reset(SoundsGrid, new GridLength(280), splitter, star);
                 SoundRightGrid.RowDefinitions[1].Height = new GridLength(0.72, GridUnitType.Star); // waveform panel, as in the XAML
                 SoundRightGrid.RowDefinitions[2].Height = splitter;
+                SoundRightGrid.RowDefinitions[3].Height = star; // the row below shares with the waveform
                 bodies.Add((SoundListBody, SoundListToggle, SoundListLabel, "◀"));
                 SoundsSplitter.IsEnabled = true;
                 _settings.Layout.SoundsListWidth = null;
-                _settings.Layout.SoundsWaveformHeight = null;
+                _settings.Layout.SoundsWaveformShare = null;
                 break;
             default:
                 return;
@@ -2287,9 +2288,17 @@ public partial class MainWindow : Window
         Restore(AnimationsGrid, 0, _settings.Layout.AnimActionsWidth);
         Restore(AnimationsGrid, 4, _settings.Layout.AnimFramePanelWidth);
         Restore(SoundsGrid, 0, _settings.Layout.SoundsListWidth);
-        // The waveform row is star-sized, so a saved pixel height is ignored:
-        // restoring one would pin the row and push the playback buttons out
-        // of a short window again.
+        // The waveform row and the row below it are star-sized, so a short window shrinks both;
+        // the saved split is their shares, not pixels, which would pin the row again.
+        if (_settings.Layout.SoundsWaveformShare is { } share)
+        {
+            if (share > 0 && share < 1)
+            {
+                SoundRightGrid.RowDefinitions[1].Height = new GridLength(share, GridUnitType.Star);
+                SoundRightGrid.RowDefinitions[3].Height = new GridLength(1 - share, GridUnitType.Star);
+            }
+            else CrashLog.Error(nameof(RestorePanelSizes), $"SoundsWaveformShare {share} is outside 0-1; using the default split.");
+        }
         UpdateWindowMinWidth(); // the restored widths are part of the window's minimum
     }
 
@@ -2309,7 +2318,9 @@ public partial class MainWindow : Window
         _settings.Layout.AnimFramePanelWidth = Width(AnimationsGrid, 4);
         _settings.Layout.SoundsListWidth = Width(SoundsGrid, 0);
         SaveFloatPlacements();
-        _settings.Layout.SoundsWaveformHeight = null; // star-sized now; forget the old pixel height
+        var (waveform, below) = (SoundRightGrid.RowDefinitions[1].Height, SoundRightGrid.RowDefinitions[3].Height);
+        _settings.Layout.SoundsWaveformShare = waveform.IsStar && below.IsStar && waveform.Value + below.Value > 0
+            ? waveform.Value / (waveform.Value + below.Value) : null;
     }
 
     // Width a collapsed side panel shrinks to — just enough for the toggle button.
