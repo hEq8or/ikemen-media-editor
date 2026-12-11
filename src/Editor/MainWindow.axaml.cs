@@ -353,10 +353,6 @@ public partial class MainWindow : Window
         bool rounded = roundedCorners ?? _settings.Appearance.RoundedCorners;
         r["UiButtonCornerRadius"] = new CornerRadius(rounded ? ButtonCornerRadius : 0);
         r["UiTabCornerRadius"] = new CornerRadius(rounded ? TabCornerRadius : 0, rounded ? TabCornerRadius : 0, 0, 0);
-        // A floating window's minimum width is its header's fit, and the header follows the
-        // resources set above (fonts, panel content inset), so refit any open floating windows.
-        if (_floatPanels is not null)
-            foreach (var p in _floatPanels) UpdateFloatMinWidth(p);
         if (font == _tablesFont) return; // table columns follow the font size only
         _tablesFont = font;
         if (ActionList is not null) RebuildActionList(); // its Number column width follows the font size
