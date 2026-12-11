@@ -4359,8 +4359,12 @@ public static partial class Dialogs
         }
         Grid Row(string label, Control control)
         {
-            // The label column grows past 230 when a larger font needs it, instead of clipping
-            var g = new Grid { ColumnDefinitions = { new ColumnDefinition { Width = GridLength.Auto, MinWidth = 230 }, new ColumnDefinition { Width = GridLength.Auto } } };
+            // The label column grows past 230 when a larger font needs it, instead of clipping.
+            // Every row's label column shares one width within its page (Page sets the scope),
+            // so a long label moves all of the page's fields together instead of only its own:
+            // otherwise the fields form a staircase at larger fonts. Layout measures the labels
+            // as they render, so the width follows every font change and preview by itself.
+            var g = new Grid { ColumnDefinitions = { new ColumnDefinition { Width = GridLength.Auto, MinWidth = 230, SharedSizeGroup = "PreferencesLabel" }, new ColumnDefinition { Width = GridLength.Auto } } };
             var t = new TextBlock { Text = label, VerticalAlignment = VerticalAlignment.Center };
             Grid.SetColumn(control, 1);
             g.Children.Add(t);
@@ -4537,7 +4541,12 @@ public static partial class Dialogs
             return t;
         }
 
-        Control Page(Control content) => new Border { Padding = new Avalonia.Thickness(0, PreferencesPageTop, 0, 0), Child = content };
+        Control Page(Control content)
+        {
+            var page = new Border { Padding = new Avalonia.Thickness(0, PreferencesPageTop, 0, 0), Child = content };
+            Grid.SetIsSharedSizeScope(page, true); // the Row label columns align within the page
+            return page;
+        }
         var generalPage = Page(general);
         var appearancePage = Page(appearance);
         var backgroundPage = Page(backgroundTab);
