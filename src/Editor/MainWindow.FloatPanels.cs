@@ -3,7 +3,6 @@ using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Layout;
-using Avalonia.Media;
 using Avalonia.Threading;
 
 namespace Editor;
@@ -148,8 +147,8 @@ public partial class MainWindow
 
     /// <summary>Gives a floating window the same minimum width as a docked side panel:
     /// the shared PanelFitMinWidth setting, so there is one minimum width everywhere.
-    /// It is a floor, not a fit: rolling up collapses only the height and keeps the
-    /// width, and a title that doesn't fit trims instead of widening the window.</summary>
+    /// A rolled-up window still sizes itself to its header above that floor;
+    /// the setting is a minimum, not a cap.</summary>
     private void UpdateFloatMinWidth(FloatPanel p)
     {
         if (p.Window is { } window) window.MinWidth = SidePanelMinWidth;
@@ -286,7 +285,7 @@ public partial class MainWindow
         var rollUp = HeaderButton("▲", "Collapse panel");
         var close = HeaderButton("✕", "Dock panel");
         Grid.SetColumn(close, 2);
-        var label = new TextBlock { Text = p.Title, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(6, 0, 6, 0), TextTrimming = TextTrimming.CharacterEllipsis };
+        var label = new TextBlock { Text = p.Title, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(6, 0, 6, 0) };
         label.Bind(TextBlock.ForegroundProperty, label.GetResourceObservable("ThemeMutedText"));
         Grid.SetColumn(label, 1);
 
@@ -324,11 +323,9 @@ public partial class MainWindow
             p.RolledUp = rolled;
             p.Body.IsVisible = expand;
             rollUp.Content = expand ? "\u25B2" : "\u25BC";
-            // Rolled up, only the height shrinks to fit the header; the width stays as
-            // it is (never below the shared minimum) and the title trims to fit.
-            // The window can't be resized until expanded again.
+            // Rolled up, the window shrinks to fit its header and can't be resized until expanded again.
             window.CanResize = expand;
-            window.SizeToContent = expand ? SizeToContent.Manual : SizeToContent.Height;
+            window.SizeToContent = expand ? SizeToContent.Manual : SizeToContent.WidthAndHeight;
             if (expand && p.ExpandedSize.Width > 0)
             {
                 window.Width = p.ExpandedSize.Width;
