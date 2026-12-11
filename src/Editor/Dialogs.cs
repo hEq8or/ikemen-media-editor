@@ -4384,9 +4384,6 @@ public static partial class Dialogs
         dialog.Bind(Window.ForegroundProperty, dialog.GetResourceObservable("ThemeText"));
 
         bool ready = false, closed = false, previewQueued = false;
-        // Set once the pages are built: re-sizes them after a preview changes the UI scale.
-        Action? refreshPageSizes = null;
-        TabControl? preferenceTabsRef = null;
         // Coalesced: queued clicks (Input priority) run first, so a burst of changes previews once.
         void Changed()
         {
@@ -4398,9 +4395,6 @@ public static partial class Dialogs
                 if (ready && !closed)
                 {
                     preview(Current()); // closed: the caller has applied or reverted
-                    // The preview may have changed the font or button scale, which the page
-                    // sizes measured when the dialog opened no longer fit.
-                    refreshPageSizes?.Invoke();
                 }
             }, Avalonia.Threading.DispatcherPriority.Background);
         }
@@ -4535,12 +4529,6 @@ public static partial class Dialogs
         AddSectionLines(general);
         AddSectionLines(appearance);
 
-        TabItem Tab(string header, Control content)
-        {
-            var t = new TabItem { Header = header, Content = content }; // look comes from App.axaml
-            return t;
-        }
-
         Control Page(Control content)
         {
             var page = new Border { Padding = new Avalonia.Thickness(0, PreferencesPageTop, 0, 0), Child = content };
@@ -4552,94 +4540,39 @@ public static partial class Dialogs
         var backgroundPage = Page(backgroundTab);
         var crosshairPage = Page(crosshairTab);
         var clsnPage = Page(clsnTab);
-        var pages = new Control[] { generalPage, appearancePage, backgroundPage, crosshairPage, clsnPage };
-        // Size every tab to the largest. The pages must be measured in the dialog's
-        // visual tree: on their own their control templates and styles are not
-        // applied, so they report a smaller size and the tabs clip. A Grid stacks
-        // them in one cell, so its desired size is the largest page.
-        var measureHost = new Grid();
-        foreach (var page in pages) measureHost.Children.Add(page);
-        dialog.Content = measureHost;
-        measureHost.Measure(Avalonia.Size.Infinity);
-        // Before their first real layout the scroll bars inside one-line boxes count as visible,
-        // which makes every such row 77 px tall instead of 32; hide them so each tab measures as it draws
-        foreach (var page in pages)
-            foreach (var box in page.GetVisualDescendants().OfType<TextBox>().Where(b => !b.AcceptsReturn).ToList())
-            {
-                foreach (var bar in box.GetVisualDescendants().OfType<ScrollBar>()) bar.Visibility = ScrollBarVisibility.Hidden;
-            }
-        // Invalidating a control does not invalidate its parents, so a measure of the host would
-        // return its cached size; invalidate everything so the second measure really runs
-        foreach (var part in measureHost.GetVisualDescendants().OfType<Layoutable>()) part.InvalidateMeasure();
-        measureHost.InvalidateMeasure();
-        measureHost.Measure(Avalonia.Size.Infinity);
-        double pageWidth = measureHost.DesiredSize.Width;
-        double pageHeight = measureHost.DesiredSize.Height;
-        foreach (var page in pages) measureHost.Children.Remove(page);
-        foreach (var page in pages)
+        var (shortcutsPage, resetShortcuts) = ShortcutsPage(dialog, shortcuts, menuKeys);
+        // Every page sits in one grid cell and stays in layout; only the selected one shows. The
+        // cell is the largest page at the current scale, so every tab has the same size and a
+        // preview that rescales the UI resizes them in the same layout pass, with no measuring of
+        // our own (measuring the live pages at an unbounded size left the number boxes drawn
+        // left-aligned after a Button size change). The shortcuts page asks for no room of its own:
+        // it takes the other pages' size and scrolls, however many commands there are.
+        var pageStack = new Grid();
+        pageStack.Bind(Layoutable.MarginProperty, pageStack.GetResourceObservable("TabItemMargin"));
+        var pageList = new Control[] { generalPage, appearancePage, backgroundPage, crosshairPage, clsnPage, shortcutsPage };
+        foreach (var page in pageList)
+            pageStack.Children.Add(page == shortcutsPage ? new FillOnlyPanel { Children = { page } } : page);
+        var headers = new[] { "General", "Appearance", "Background", "Crosshair", "Clsn", "Shortcuts" };
+        // Header-only tabs: the pages live in pageStack, so the tab's own content area is empty.
+        var preferenceTabs = new TabControl { Padding = new Avalonia.Thickness(0) };
+        foreach (var header in headers) preferenceTabs.Items.Add(new TabItem { Header = header }); // look comes from App.axaml
+        Control SelectedPage() => pageList[Math.Max(0, preferenceTabs.SelectedIndex)];
+        void ShowSelectedPage()
         {
-            page.Width = pageWidth;
-            page.Height = pageHeight;
+            var shown = SelectedPage();
+            foreach (var page in pageList)
+            {
+                bool visible = page == shown;
+                page.Opacity = visible ? 1 : 0;
+                page.IsHitTestVisible = visible;
+                // A hidden page's controls take no Tab focus.
+                Avalonia.Input.KeyboardNavigation.SetTabNavigation(page, visible ? Avalonia.Input.KeyboardNavigationMode.Continue : Avalonia.Input.KeyboardNavigationMode.None);
+                if (!visible && page.IsKeyboardFocusWithin) preferenceTabs.Focus();
+            }
         }
-        // Left out of the measuring above: it takes the other pages' size and scrolls, however many commands there are.
-        var (shortcutsPage, resetShortcuts) = ShortcutsPage(dialog, shortcuts, menuKeys, pageWidth, pageHeight);
-        // After a preview changes the UI scale, measure the pages again at the new scale and
-        // grow or shrink every page (and the shortcuts page, which takes their size) to the
-        // largest, the same rule as the opening measure above. Without this the pages keep
-        // the size they had when the dialog opened, so at a larger scale the last controls
-        // on a page are clipped (verified: Appearance at 200% lost its two checkboxes).
-        refreshPageSizes = () =>
-        {
-            try
-            {
-                double w = 0, h = 0;
-                foreach (var page in pages)
-                {
-                    // A page with a fixed size measures as that size; clear it first.
-                    page.Width = double.NaN;
-                    page.Height = double.NaN;
-                    foreach (var part in page.GetVisualDescendants().OfType<Layoutable>()) part.InvalidateMeasure();
-                    page.InvalidateMeasure();
-                    page.Measure(Avalonia.Size.Infinity);
-                    w = Math.Max(w, page.DesiredSize.Width);
-                    h = Math.Max(h, page.DesiredSize.Height);
-                }
-                // Restore the fixed sizes even when the measure came out the same:
-                // they were cleared above so the pages could measure freely.
-                pageWidth = w;
-                pageHeight = h;
-                foreach (var page in pages)
-                {
-                    page.Width = w;
-                    page.Height = h;
-                    // The free measure above laid every control out for an unbounded size, and a
-                    // control whose own properties did not change keeps that layout: a centered
-                    // NumericUpDown value then draws at the left edge. Invalidate again so the next
-                    // layout pass measures each control again at its real size.
-                    foreach (var part in page.GetVisualDescendants().OfType<Layoutable>()) part.InvalidateMeasure();
-                }
-                shortcutsPage.Width = w;
-                shortcutsPage.Height = h;
-                if (preferenceTabsRef is { } tabs) tabs.MinWidth = w;
-            }
-            catch (Exception ex) { CrashLog.Write("Preferences.RefreshPageSizes", ex); }
-        };
-        var preferenceTabs = new TabControl
-        {
-            MinWidth = pageWidth,
-            Items =
-            {
-                Tab("General", generalPage),
-                Tab("Appearance", appearancePage),
-                Tab("Background", backgroundPage),
-                Tab("Crosshair", crosshairPage),
-                Tab("Clsn", clsnPage),
-                Tab("Shortcuts", shortcutsPage),
-            },
-        };
-        preferenceTabsRef = preferenceTabs;
-        if (startTab is not null)
-            preferenceTabs.SelectedItem = preferenceTabs.Items.OfType<TabItem>().FirstOrDefault(t => Equals(t.Header, startTab));
+        preferenceTabs.SelectionChanged += (_, _) => ShowSelectedPage();
+        if (startTab is not null) preferenceTabs.SelectedIndex = Math.Max(0, Array.IndexOf(headers, startTab));
+        ShowSelectedPage();
 
         // One Reset to Defaults beside OK/Cancel; it resets the tab that's showing.
         var resets = new Dictionary<Control, Action>
@@ -4651,7 +4584,7 @@ public static partial class Dialogs
         ToolTip.SetTip(reset, "Puts this tab back to its defaults");
         reset.Click += (_, _) =>
         {
-            if (preferenceTabs.SelectedItem is TabItem { Content: Control page } && resets.TryGetValue(page, out var fill)) fill();
+            if (resets.TryGetValue(SelectedPage(), out var fill)) fill();
         };
         var buttons = new DockPanel { Margin = new Avalonia.Thickness(0, 10, 0, 0) };
         DockPanel.SetDock(reset, Dock.Left);
@@ -4665,7 +4598,7 @@ public static partial class Dialogs
         {
             Margin = new Avalonia.Thickness(20),
             Spacing = 8,
-            Children = { preferenceTabs, buttons },
+            Children = { new StackPanel { Children = { preferenceTabs, pageStack } }, buttons },
         };
         dialog.Closed += (_, _) => { closed = true; result.TrySetResult(null); };
 
@@ -4678,6 +4611,18 @@ public static partial class Dialogs
     private const double FieldWidth = 140;
     /// <summary>Gap between the Preferences tab strip and each page.</summary>
     private const double PreferencesPageTop = 8;
+
+    /// <summary>A panel that asks for no room and fills whatever it is given: in a grid cell it takes the
+    /// size its siblings set. The Preferences shortcuts page sits in one, so it matches the other pages
+    /// and scrolls instead of growing the dialog with every command.</summary>
+    private sealed class FillOnlyPanel : Panel
+    {
+        protected override Avalonia.Size MeasureOverride(Avalonia.Size availableSize)
+        {
+            foreach (var child in Children) child.Measure(availableSize);
+            return default;
+        }
+    }
 
     /// <summary>Keeps a short field wide enough for its text when the font grows: the minimum width
     /// follows the widest character the field can show (charset) times its longest text (count),
