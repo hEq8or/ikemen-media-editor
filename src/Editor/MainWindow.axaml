@@ -730,9 +730,11 @@
                            VerticalAlignment="Center" Margin="6,0,0,0" />
               </Grid>
               <!-- The body scrolls like the Paint Tools body: at a large font the sections
-                   outgrow the panel, and without it the bottom buttons are cut off. -->
+                   outgrow the panel, and without it the bottom buttons are cut off. The
+                   sections grid's MinHeight is bound to the viewport, so with
+                   room to spare its star row still fills the panel. -->
               <ScrollViewer Grid.Row="1" x:Name="SpritePaletteBody" Margin="{DynamicResource PanelContentBleed}" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
-                <Grid x:Name="SpritePaletteSections" Margin="{DynamicResource PanelContentSides}">
+                <Grid x:Name="SpritePaletteSections" Margin="{DynamicResource PanelContentSides}" MinHeight="{Binding $parent[ScrollViewer].Viewport.Height}">
                   <Grid.RowDefinitions>
                     <RowDefinition Height="Auto" />
                     <RowDefinition Height="{DynamicResource PanelSeparatorTrack}" />
