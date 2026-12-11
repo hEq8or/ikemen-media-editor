@@ -726,7 +726,8 @@ and constraints that are easy to miss when reading one code path in isolation.
   Transform section (Crop, Resize Canvas, Resize, Flip, Rotate). Find Similar Sprites is in the
   canvas right-click menu, since it compares the shown sprite's pixels. The body scrolls
   vertically when the sections outgrow the panel (a large font on a short window), like the
-  Paint Tools body, so the Palette Tools buttons at the bottom stay reachable.
+  Paint Tools body, so the Palette Tools buttons at the bottom stay reachable. The sections
+  grid is at least the viewport's height, so with room to spare it fills the panel as before.
 - **Arrow pad** moves the selected sprites like a canvas drag,
   so the axis goes the other way. settings.json `SpriteNudgePixels` (1) sets the step; there is no
   big step, since the pad is for fine-tuning. A step that would put any axis out of range does nothing
