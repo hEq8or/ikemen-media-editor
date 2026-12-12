@@ -876,7 +876,7 @@ and constraints that are easy to miss when reading one code path in isolation.
   Sprite Replace follows the same rules for the sprite's old palette: when the new image
   leaves it with no users (v1: after its following sprites move to the new palette), v1
   removes it and v2 asks ("Delete Unused Palettes?", the dialog Delete uses). The removal
-  is part of the replace's one undo step. Bulk replace (`ReplaceSpriteHeadless`) does not
+  is part of the replace's one undo step, and so is the new palette: undo takes it out of the list, redo puts it back. Bulk replace (`ReplaceSpriteHeadless`) does not
   do this yet.
 - **Create Palette Template** (Sprites menu) exports one PNG indexed to a chosen palette:
   the palette PNG export's 16×16 swatch grid at the top left, then sprites trimmed to their

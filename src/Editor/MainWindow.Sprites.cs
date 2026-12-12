@@ -2024,6 +2024,7 @@ public partial class MainWindow
                 newPal.Group = choices.PaletteGroup;
                 newPal.Index = choices.PaletteIndex;
             }
+            bool newPalette = sprite.Palette is { } added && !file.Palettes.Contains(added); // leaves the list again on undo
             file.EnsurePalette(sprite.Palette);
             // SFF v1: sprites after it that shared its old palette take the new one, as they would on disk
             var followers = file.FollowNewPalette(sprite, beforePalette);
@@ -2040,10 +2041,12 @@ public partial class MainWindow
                     Restore(sprite, before); sprite.Palette = beforePalette; (sprite.SrcFormat, sprite.SrcDepth) = beforeFormat;
                     foreach (var (t, old) in followers) t.Palette = old;
                     paletteRemoval?.Restore();
+                    if (newPalette) file.Palettes.Remove(afterPalette!); // after Restore, which puts back the list with it in
                     AfterEdit();
                 },
                 () =>
                 {
+                    if (newPalette) file.EnsurePalette(afterPalette);
                     Restore(sprite, after); sprite.Palette = afterPalette; (sprite.SrcFormat, sprite.SrcDepth) = afterFormat;
                     foreach (var (t, _) in followers) t.Palette = afterPalette;
                     paletteRemoval?.Remove();
