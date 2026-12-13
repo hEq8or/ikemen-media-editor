@@ -202,6 +202,7 @@ public partial class MainWindow
         ApplySoundFilter();
         ShowSound(); // ApplySoundFilter selects row 0 with events suppressed, so nothing else shows it
         UpdateTitle();
+        SyncSaveMenu(); // the Sounds menu's commands that need a file
         FocusTabList();
         return true;
     }
