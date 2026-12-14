@@ -298,6 +298,9 @@ public sealed class SffFile
     /// <summary>SFF v1 header byte 32 as read: SprMaker 0.97's palette type (1 Shared, 0 Individual).
     /// No engine reads it; a plain save writes 0 (Individual), listed in the Media Health Report.</summary>
     public byte V1PaletteType;
+    /// <summary>Text read from header space no engine reads (v1 bytes 36-511, v2 76-511): another tool's name
+    /// or the editor's tag, or null. A plain save writes the editor's tag instead, listed in the Media Health Report</summary>
+    public string? HeaderTextOnLoad;
     /// <summary>Links read pointing at a later sprite, which Ikemen GO loads as blank. Saving turns
     /// them around (SffWriter.LinkTargets), so the editor warns; cleared once saved.</summary>
     public List<Sprite> ForwardLinksOnLoad = [];
@@ -307,6 +310,9 @@ public sealed class SffFile
     /// <summary>SFF 2.0.0.0 palettes read with leftover values in color byte 4, which only 2.0.1.0 uses as alpha.
     /// They load as the engines show them (SffReader.ParsePaletteData) and a save writes them clean, so the editor warns; cleared once saved.</summary>
     public List<Palette> StrayAlphaOnLoad = [];
+    /// <summary>SFF v2 sprites read with a decompressed size other than width x height (SprMaker writes width x height).
+    /// SffReader corrects the stored bytes so a save writes them right, so the editor warns; cleared once saved.</summary>
+    public List<Sprite> WrongSizeOnLoad = [];
     public List<Sprite> Sprites = [];
     public List<Palette> Palettes = [];
 
@@ -316,8 +322,8 @@ public sealed class SffFile
     public void Save(string path) => SffWriter.Save(this, path);
 
     /// <summary>Writes the file in a chosen version rather than the default.</summary>
-    public void Save(string path, SffVersion version, bool clamp = false, EncodingPlan? plan = null) =>
-        SffWriter.Save(this, path, version, clamp, plan);
+    public void Save(string path, SffVersion version, bool clamp = false, EncodingPlan? plan = null, string? tag = null) =>
+        SffWriter.Save(this, path, version, clamp, plan, tag);
 
     /// <summary>
     /// A deep copy: new sprites and palettes with their own pixel arrays, links
@@ -340,7 +346,7 @@ public sealed class SffFile
             return c;
         }
 
-        var copy = new SffFile { Version = Version, CompatVersion = CompatVersion, V1PaletteType = V1PaletteType };
+        var copy = new SffFile { Version = Version, CompatVersion = CompatVersion, V1PaletteType = V1PaletteType, HeaderTextOnLoad = HeaderTextOnLoad };
         foreach (var p in Palettes) copy.Palettes.Add(Map(p));
 
         var spr = new Dictionary<Sprite, Sprite>(Sprites.Count);
@@ -354,6 +360,7 @@ public sealed class SffFile
         copy.ForwardLinksOnLoad = [.. ForwardLinksOnLoad.Where(spr.ContainsKey).Select(s => spr[s])];
         copy.ForwardPaletteLinksOnLoad = [.. ForwardPaletteLinksOnLoad.Where(pal.ContainsKey).Select(p => pal[p])];
         copy.StrayAlphaOnLoad = [.. StrayAlphaOnLoad.Where(pal.ContainsKey).Select(p => pal[p])];
+        copy.WrongSizeOnLoad = [.. WrongSizeOnLoad.Where(spr.ContainsKey).Select(s => spr[s])];
         return copy;
     }
 

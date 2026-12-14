@@ -68,6 +68,7 @@ public partial class MainWindow : Window
         ApplyUiScale(); // again: the XAML load overwrote the window minimum set above
         SetupNudgePad(); // needs the pad's buttons
         LoadShortcuts();
+        WireAltKeys();
         UpdateSpriteActionButtons();
         UpdatePaletteActionButtons();
         UpdateSoundButtonStates(); // nothing open yet
@@ -239,6 +240,12 @@ public partial class MainWindow : Window
             Settings.DefaultSelectionDragThresholdPixels, v => double.IsFinite(v) && v >= 0);
         SpriteView.PolygonLassoSnapRadiusPixels = Settings.Checked(nameof(s.Canvas.PolygonLassoSnapRadiusPixels), s.Canvas.PolygonLassoSnapRadiusPixels,
             Settings.DefaultPolygonLassoSnapRadiusPixels, v => v is >= 0 and <= 100);
+        SpriteView.ZoomToFitMargin = Settings.Checked(nameof(s.Canvas.ZoomToFitMarginPixels), s.Canvas.ZoomToFitMarginPixels,
+            Settings.DefaultZoomToFitMarginPixels, v => v is >= 0 and <= 200);
+        ScratchImageView.ClickSlop = Settings.Checked(nameof(s.Canvas.ReferenceClickSlopPixels), s.Canvas.ReferenceClickSlopPixels,
+            Settings.DefaultReferenceClickSlopPixels, v => double.IsFinite(v) && v >= 0);
+        PaletteView.DragThreshold = Settings.Checked(nameof(s.Palettes.PaletteDragThresholdPixels), s.Palettes.PaletteDragThresholdPixels,
+            Settings.DefaultPaletteDragThresholdPixels, v => double.IsFinite(v) && v >= 0);
         SpriteView.PinchZoomStep = Settings.Checked(nameof(s.Canvas.PinchZoomStep), s.Canvas.PinchZoomStep,
             Settings.DefaultPinchZoomStep, v => double.IsFinite(v) && v > 0);
         SpriteView.SelectionAnimationMilliseconds = Settings.Checked(nameof(s.Canvas.SelectionAnimationMilliseconds), s.Canvas.SelectionAnimationMilliseconds,
@@ -343,7 +350,7 @@ public partial class MainWindow : Window
         r["UiSwatchInfoHeight"] = 40 * font; // two lines, reserved so the first swatch pick does not resize the grid
         r["UiTabMinHeight"] = 32 * font; // tab headers: the 32px desktop height at 100%, so lowering Font scale shrinks them too
         r["UiPanelHeaderMinHeight"] = Math.Max(22, 20 * font); // a panel header is its 22px toggle row at 100%, or one label line (the per-line figure above) once the font outgrows it; collapsing hides the label, so the floor holds the row at its expanded height
-        r["UiMenuBarHeight"] = 32 * font; // the menu bar's 32px height at 100% (Fluent's MenuBarHeight), so lowering Font scale shrinks it too
+        r["MenuBarHeight"] = 32 * font; // Fluent's menu bar height: its Menu theme binds Height to this resource
         r["UiProjectTabButtonSize"] = 22 * font; // project-tab close and + buttons: the 22px size at 100%; they are the tallest part of a project tab, so the strip follows them
         r["UiProjectTabButtonIconSize"] = 8 * font; // the drawn marks inside those buttons
         double separatorTrackWidth = Settings.Checked(nameof(Settings.AppearanceSection.PanelSeparatorWidth), separatorWidth ?? _settings.Appearance.PanelSeparatorWidth,
@@ -2070,7 +2077,7 @@ public partial class MainWindow : Window
                 grid = SpritesGrid;
                 MinWidths(SpritesGrid, 0, 4);
                 MinWidths(SpriteCenterGrid, 2);
-                Reset(SpritesGrid, new GridLength(300), splitter, star, splitter, new GridLength(300));
+                Reset(SpritesGrid, new GridLength(342), splitter, star, splitter, new GridLength(286));
                 SpritePaletteSections.RowDefinitions[0].Height = GridLength.Auto;
                 SpritePaletteSections.RowDefinitions[1].Height = splitter;
                 SpritePaletteSections.RowDefinitions[2].Height = star;
@@ -2097,7 +2104,7 @@ public partial class MainWindow : Window
                 grid = PalettesGrid;
                 MinWidths(PalettesGrid, 0, 4);
                 MinWidths(PaletteSwatchEditorGrid, 0, 2);
-                Reset(PalettesGrid, new GridLength(220), splitter, star, splitter, star);
+                Reset(PalettesGrid, new GridLength(265), splitter, star, splitter, star);
                 PaletteSwatchEditorGrid.RowDefinitions[0].Height = star;
                 PaletteSwatchEditorGrid.RowDefinitions[1].Height = splitter;
                 PaletteSwatchEditorGrid.RowDefinitions[2].Height = star;
@@ -2119,7 +2126,7 @@ public partial class MainWindow : Window
             case 2: // Animations
                 grid = AnimationsGrid;
                 MinWidths(AnimationsGrid, 0, 4);
-                Reset(AnimationsGrid, new GridLength(250), splitter, star, splitter, new GridLength(480)); // as in the XAML
+                Reset(AnimationsGrid, new GridLength(233), splitter, star, splitter, new GridLength(440)); // as in the XAML
                 AnimationsGrid.RowDefinitions[1].Height = splitter;
                 FramePanelBody.RowDefinitions[1].Height = splitter;
                 bodies.Add((ActionListBody, ActionListToggle, ActionListLabel, "◀"));
@@ -2130,7 +2137,7 @@ public partial class MainWindow : Window
             case 3: // Sounds
                 grid = SoundsGrid;
                 MinWidths(SoundsGrid, 0);
-                Reset(SoundsGrid, new GridLength(280), splitter, star);
+                Reset(SoundsGrid, new GridLength(267), splitter, star);
                 SoundRightGrid.RowDefinitions[1].Height = new GridLength(0.72, GridUnitType.Star); // waveform panel, as in the XAML
                 SoundRightGrid.RowDefinitions[2].Height = splitter;
                 SoundRightGrid.RowDefinitions[3].Height = star; // the row below shares with the waveform
@@ -2164,7 +2171,7 @@ public partial class MainWindow : Window
         PendPanelFit(grid, 4);
     }
 
-    // Side columns with no saved width, fitted on their tab's next layout. A tab's content isn't laid out until it's shown.
+    // Side columns Reset Panel Sizes fits on their tab's next layout. A tab's content isn't laid out until it's shown.
     private readonly HashSet<(Grid Grid, int Column)> _pendingPanelFit = new();
     private readonly HashSet<Grid> _fitHooked = new();
 
@@ -2218,9 +2225,11 @@ public partial class MainWindow : Window
         if (fitted) UpdateWindowMinWidth(); // a fitted width is part of the window's minimum
     }
 
-    /// <summary>Applies any panel widths saved from a previous session; a side panel with none is fitted to its contents.</summary>
+    /// <summary>Applies any panel widths saved from a previous session; a side panel with none keeps its XAML width.</summary>
     private void RestorePanelSizes()
     {
+        // No saved width keeps the XAML width: fitting on first run measured empty panels (nothing open yet) and left them too narrow
+
         // The side panels' columns, left and right, on every tab that has them.
         foreach (var (grid, column) in new[]
         {
@@ -2249,7 +2258,6 @@ public partial class MainWindow : Window
             // A width saved before the minimum existed (or a collapsed strip's 32)
             // comes back at the minimum: the panel starts expanded, not squeezed.
             if (width is { } w) grid.ColumnDefinitions[column].Width = new GridLength(Math.Max(w, SidePanelMinWidth));
-            else PendPanelFit(grid, column);
         }
         Restore(SpritesGrid, 0, _settings.Layout.SpritesListWidth);
         Restore(SpritesGrid, 4, _settings.Layout.SpritesPaletteWidth);
@@ -2279,7 +2287,7 @@ public partial class MainWindow : Window
     /// <summary>Records whatever the panels are currently sized to, so it survives a restart.</summary>
     private void SavePanelSizes()
     {
-        // A column never fitted (its tab not shown yet) stays unsaved, so it's fitted next launch.
+        // A column whose Reset fit hasn't run yet (its tab not shown) stays unsaved, so it starts at the XAML width next launch.
         double? Width(Grid grid, int column) => _pendingPanelFit.Contains((grid, column)) ? null : DockedWidth(grid, column);
         _settings.Layout.SpritesListWidth = Width(SpritesGrid, 0);
         _settings.Layout.SpritesPaletteWidth = Width(SpritesGrid, 4);
@@ -2812,6 +2820,20 @@ public partial class MainWindow : Window
         catch (Exception ex)
         {
             await Failed("OnShortcuts", ex);
+        }
+    }
+
+    private async void OnUserGuide(object? sender, RoutedEventArgs e)
+    {
+        try
+        {
+            string url = RepoUrl + "/tree/main/docs";
+            if (!await Launcher.LaunchUriAsync(new Uri(url)))
+                CrashLog.Error("OnUserGuide", $"could not open {url}");
+        }
+        catch (Exception ex)
+        {
+            await Failed("OnUserGuide", ex);
         }
     }
 

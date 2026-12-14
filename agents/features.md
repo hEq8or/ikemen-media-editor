@@ -20,11 +20,12 @@ and constraints that are easy to miss when reading one code path in isolation.
   Both strips take their folder-style outline from App.axaml, so every `TabControl` has it;
   `TabItem` colors come from the theme's `TabItemHeader*` keys, not template-part styles
   (Fluent's bindings outrank those). Switching tabs resolves pending paint and sound edits
-  and restores each sub-tab's state plus the canvas zoom and pan. Closing a tab or quitting
-  asks Save/Discard/Cancel per tab and runs that tab's Save All; a failed save stops the
-  close. Onion pins are per tab and unsaved; clipboards are per window, so they cross tabs.
-- **Menu bar and project-tab strip heights**: both follow the Font scale (`UiMenuBarHeight`,
-  `UiProjectTabButtonSize` and its icon size, rescaled with the font in `ApplyUiScale`). The
+  and restores each sub-tab's state plus the zoom and pan of the sprite, animation and
+  palette preview canvases. Closing a tab or quitting asks Save/Discard/Cancel per tab and
+  runs that tab's Save All; a failed save stops the close. Onion pins are per tab and unsaved; clipboards are per window, so they cross tabs.
+- **Menu bar and project-tab strip heights**: both follow the Font scale (`MenuBarHeight`, Fluent's
+  own resource, plus `UiProjectTabButtonSize` and its icon size, rescaled with the font in
+  `ApplyUiScale`). The
   menu bar's height is Fluent's fixed 32px and a project tab is as tall as its 22px close
   button, so without these neither strip shrank when the Font scale went below 100%, while
   the sub-tab headers did. The buttons' drawn marks stretch to fill their scaled box
@@ -159,8 +160,10 @@ and constraints that are easy to miss when reading one code path in isolation.
   offset drag, box edit or selection drag as if released, closing its undo step; the palette
   grid ends its box and drag-out gesture and keeps the selection. Hovering afterward never
   keeps painting or dragging.
-- **Panel widths start fitted**: a side panel with no saved width is fitted to its contents
-  on its tab's first layout, inside `LayoutUpdated`, so the fixed XAML width never shows.
+- **Panel widths**: a side panel with no saved width starts at its XAML width. Fitting it on
+  first run measured empty panels (no file open yet) and left them too narrow, and fitting
+  once a file opens would resize panels unasked. Reset Panel Sizes fits the current tab's side
+  panels to their contents on its next layout, inside `LayoutUpdated`, so no jump shows.
   Trimmed or wrapped text doesn't widen it, except button labels: every Button, ToggleButton
   and RepeatButton trims its label with … when too narrow (App.axaml), as a fallback only.
   The XAML sizes must match what `ResetPanelSizes` sets. The Sounds waveform row and the row below
@@ -487,10 +490,14 @@ and constraints that are easy to miss when reading one code path in isolation.
 - **Copy to Scratch/Current Palette** (swatch right-click) keeps each color's index, unlike
   drag-and-drop, which packs from the drop slot. It is disabled, with the reason as its
   tooltip, when an index is past the target's end, and it settles a pending adjust first.
+- **Create Gradient** fills the selected range and records one undo step of its own, like
+  dropping or copying colors; it settles a pending adjust first.
 - **Canvas tooltips**: a real move closes the tip and the show-delay timer reopens it, since
   Avalonia opens a tip only once per hover.
-- **Scratch palette adjustments** commit like any palette but record no undo entry, and they
-  never count as pending, so they trigger no prompts, close checks or recovery.
+- **Scratch palette undo**: Commit, Create Gradient, drops, Copy to Scratch Palette and Clear
+  each record an undo step like any palette, but mark no file changed. Scratch adjustments
+  never count as pending, so they trigger no prompts, close checks or recovery; an operation
+  with its own step commits a pending scratch preview first, silently.
 - **Sprite rotation**: quarter turns and mirrors only rearrange pixels, so they are lossless
   and keep axes on whole pixels; a free angle resamples and rounds fractional axes. Indexed
   sprites can't use bilinear sampling, since interpolated indexes have no color. Fitting must
@@ -954,6 +961,8 @@ and constraints that are easy to miss when reading one code path in isolation.
 
 ### Reports and configuration
 
+- **Menu access keys**: top-level keys are F E V S P A O T H (Palettes P, Settings T; Settings
+  used to share S with Sprites).
 - **Keyboard shortcuts**: one table in `Shortcuts.cs` drives the key handler, menu text and
   Help > Keyboard Shortcuts. Settings hold only changed bindings, and bad entries fall back
   and are logged. Scopes are Everywhere and one per tab, and the more specific wins.
@@ -969,6 +978,15 @@ and constraints that are easy to miss when reading one code path in isolation.
   Conflicts in overlapping scopes ask to move the key, and keys used by navigation or by a menu
   access key ask first. Alt+F4 is refused, and one binding per command. Open,
   Save and Save As act on the current tab.
+- **Bare Alt tap**: Avalonia focuses the menu bar when Alt is released with no other key
+  pressed (also after Alt+click or an Alt+Tab round trip), and its underlines stuck after
+  Alt+arrows. MainWindow class handlers swallow bare Alt key-down and key-up before Avalonia's
+  handler, so neither happens. MainWindow shows the underlines itself (IInputRoot.ShowAccessKeys)
+  only while Alt is held, hiding them on release or deactivation. Alt+letter still opens menus (Avalonia
+  reads the letter's modifiers), F10 still focuses the bar, and Alt still closes an open menu.
+  Closing the menu after Avalonia opened it flashed visibly, so it was dropped. JetBrains keeps
+  the Windows default; users there complain of the same. settings.json
+  General.AltFocusesMenu (off by default, no Preferences control) restores Avalonia's behavior.
 - **Media Health Report** starts with a heading per loaded file (SFF, AIR, SND), each followed
   by its data points on separate lines: SFF shows Version, File size (omitted for new/unsaved
   files, with " (last saved)" when dirty), Sprites, and embedded Palettes; AIR shows
@@ -1196,6 +1214,18 @@ summaries; treat anything marked unverified as unknown.
     `Sprite_GetPixels`). Ikemen `readV2` accepts raw only at `coldepth` 8, 24 or 32 and returns
     "Unknown color depth" otherwise, which fails the whole `loadSff`. So raw 1-7-bit indexed
     sprites break the file in Ikemen.
+  - Decompressed size, the 4 bytes before RLE8, RLE5 and LZ5 data (read 2026-12-06: mugen-unleashed
+    cc94cfe, Ikemen-GO f7f2b01). MUGEN only sizes its decode buffer from it (`Sprite_Init`
+    `malloc(out_size)`, `SpriteCache_Get` block size) and draws the node's `w × h` (`Sprite_Init`);
+    its decoders never check output against it. Ikemen skips it (`readV2` seeks `offset+4`) and
+    decodes to `Size[0]*Size[1]`. SprMaker 2.01 writes `w × h` (sprmake2.asm: `imul` at 0x40D7AE,
+    written by 0x40BC50; all of working/SFV_Kage_sprmaker.sff matches). working/Akaza.sff stores
+    `w × h × 8` in all 1179 compressed sprites, and every stream decodes cleanly to exactly `w × h`.
+    The reader decodes `w × h` whatever the field says, corrects the stored bytes and keeps those
+    sprites in `SffFile.WrongSizeOnLoad`: popup on load (file marked changed), no prompt before
+    saving (as for invalid palette alpha), listed in the Media Health Report, cleared once saved. Unverified: which MUGEN
+    decode path is the default (`g_gfxFlags & 1`), and whether a field larger than the sprite
+    cache leaves a sprite undrawn (`DecompBuffer_Get` returns no block).
   - Tested 2026-11-08: MUGEN 1.1 (4 GB patched) would not load a large character SFF whose only
     new content was 26 tiny raw sprites (18 8-bit, 8 24-bit, mostly 1x1); the same file without raw
     loads. mugen-unleashed (1.1 Beta 1) shows no failing path, and which depth fails is unknown.
@@ -1413,6 +1443,9 @@ summaries; treat anything marked unverified as unknown.
   Odd-width outlines (boxes, bounds, selection, brush) shift half a device pixel onto the pixels
   just inside their edges (`InsetFor`). The crosshair covers sprite pixel 0,0: its lines start
   at the axis border and run right/down. Hardening for an unreproduced 1px-step report.
+  The arms are measured from those shifted lines, so each reaches ArmLength past the center
+  line; measured from the axis point, right/bottom were one line thickness short (a whole
+  sprite pixel with Scale With Zoom).
 - **GitHub release**: `.github/workflows/release.yml` builds on each push to main (not for
   `.md`/`agents/`-only changes) into one release per UTC commit date, tag `YYYY.MM.DD`;
   a same-day build replaces that date's release, older dates are kept. Only the newest date
@@ -1558,7 +1591,7 @@ What the loaders change on open, from a read of the source (subagent; four items
 rest not). Only the first three open with a popup and the file marked changed.
 
 - **Popup, file marked changed:** links to later sprites, links to later palettes, invalid alpha in
-  2.0.0.0 palettes (`MainWindow.Files.cs`, `ApplyLoadedSff` caller).
+  2.0.0.0 palettes, wrong decompressed sizes (added 2026-12-06) (`MainWindow.Files.cs`, `ApplyLoadedSff` caller).
 - **AIR (`AirParser.cs`), silent on open:** loop point reset, repeated Loopstart keeps the last,
   unreadable lines and Interpolate past the last frame dropped, Copy Action frames dropped, invalid
   Clsn dropped, box corners reordered, wrong-type Clsn lines retyped, bad scale/angle defaulted,
@@ -1772,6 +1805,21 @@ The editor's writers follow these tools where applicable.
   SprMaker 0.97 writes it.
 - Unused header space stays zero, as SprMaker 0.97 / SprMaker 2.01 / sndmaker leave it
   (they clear it and never write text there; none of them mentions comments):
-  SFF v1 bytes 36-511 and 19-31 of each sprite entry, SFF v2 after byte 67, SND
-  bytes 24-511. No app tag. Ikemen reads SFF headers only to byte 63 (v1: 31,
-  so it ignores v1's palette-type byte 32) and SND to byte 23.
+  SFF v1 bytes 19-31 of each sprite entry and SFF v2 bytes 68-75. Ikemen reads SFF headers only
+  to byte 63 (v1: 31, so it ignores v1's palette-type byte 32) and SND to byte 23.
+- **App tag** (2026-12-06, replaces "no app tag"): plain saves write "Ikemen Media Editor build
+  <BuildVersion>" (the About box build) as ASCII into SFF v1 bytes 36-511, SFF v2 bytes 76-511 and
+  SND bytes 24-511, cut to leave a closing zero (475, 435 and 487 characters). Off with settings.json
+  `Files.TagSavedFiles` (default on). Save Like SprMaker writes none; crash-recovery snapshots write the text as read, so a restored
+  session keeps it.
+  Safe for the engines (read 2026-12-06): MUGEN names these fields comments or unused and never
+  reads them (`sff.h` `Sff1Header.comments`, `Sff2Header.unused`; `sound.h` `SndFileHeader.comment`);
+  Ikemen's header readers stop before them (`image.go` `SffHeader.Read`, `sound.go`
+  `LoadSndFiltered`). Other tools are unverified; Fighter Factory writes its own text at SFF v2
+  byte 76. Text found there on open (`HeaderTextOnLoad`, up to the first zero byte) goes to the
+  trace log and, when a save would replace it, to the Media Health Report under "Written
+  differently on save". No popup (AGENTS.md exception). Old files had this text: working/Akaza.sff
+  holds Fighter Factory's.
+  No tag in AIR (decided 2026-12-06): what's wrong in an AIR file can be seen in the text itself,
+  so where it came from adds little. In SFF and SND a tool's quirks hide in binary data (Akaza's
+  wrong decompressed sizes), and there the file's origin helps debugging.

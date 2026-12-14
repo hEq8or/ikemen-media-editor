@@ -422,6 +422,8 @@ public class SpriteView : Control
     public static double SelectDragThreshold { get; set; } = Settings.DefaultSelectionDragThresholdPixels;
     /// <summary>Snap radius in screen pixels for closing a polygonal lasso by clicking near the first point.</summary>
     public static int PolygonLassoSnapRadiusPixels { get; set; } = Settings.DefaultPolygonLassoSnapRadiusPixels;
+    /// <summary>Gap Zoom to Fit leaves around the sprite (settings.json ZoomToFitMarginPixels).</summary>
+    public static double ZoomToFitMargin { get; set; } = Settings.DefaultZoomToFitMarginPixels;
     /// <summary>Selection outline dash animation interval in milliseconds (settings.json SelectionAnimationMilliseconds); 0 disables.</summary>
     public static int SelectionAnimationMilliseconds { get; set; } = Settings.DefaultSelectionAnimationMilliseconds;
 
@@ -860,7 +862,7 @@ public class SpriteView : Control
     public void ZoomToFit()
     {
         if (_sprite is not { Width: > 0, Height: > 0 } sprite || Bounds.Width < 16) return;
-        double margin = 24;
+        double margin = ZoomToFitMargin;
         int best = 0;
         for (int i = 0; i < ZoomLevels.Length; i++)
             if (sprite.Width * ZoomLevels[i] <= Bounds.Width - margin &&
@@ -1384,9 +1386,10 @@ public class SpriteView : Control
             return;
         }
         var pen = new Pen(new SolidColorBrush(ch.Color), t);
-        double a = ch.ArmLength * s;
-        ctx.DrawLine(pen, new Point(o.X - a, ly), new Point(o.X + a, ly));
-        ctx.DrawLine(pen, new Point(lx, o.Y - a), new Point(lx, o.Y + a));
+        // Arms reach the same length past the center line on every side, measured from the shifted lines
+        double a = ch.ArmLength * s + t / 2;
+        ctx.DrawLine(pen, new Point(lx - a, ly), new Point(lx + a, ly));
+        ctx.DrawLine(pen, new Point(lx, ly - a), new Point(lx, ly + a));
     }
 
     protected override void OnSizeChanged(SizeChangedEventArgs e)

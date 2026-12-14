@@ -10,7 +10,7 @@ It's built primarily for Ikemen GO content and to be forward compatible. Because
 
 - **Sprites**: `.sff` files, versions 1.0.1.0, 2.0.0.0 and 2.0.1.0.
 - **Palettes**: embedded in `.sff` and external `.act` files.
-- **Animations**: `.air` files (characters) and `.def` files (stages, etc.).
+- **Animations**: `.air` files, and `[Begin Action]` blocks inside `.def` files.
 - **Sounds**: `.snd` files.
 
 It also imports and exports several common formats for each type.
@@ -19,6 +19,11 @@ It also imports and exports several common formats for each type.
 ## What it doesn't edit
 
 Character code and other INI-style files. The project is scoped to media files, as the name implies.
+
+
+## User guide
+
+A [user guide](docs/README.md) is available for reference on how to use this editor. The editor is also designed so that each tool explains itself through tooltips.
 
 
 ## Platforms
@@ -58,14 +63,6 @@ Categories=Graphics;
 ```
 
 To update, extract the new version over the old one. To uninstall, delete the folder.
-
-
-## Reporting a problem or requesting a feature
-
-Open an issue describing what you did and what happened.  
-If you can, attach the contents of the `logs` folder next to the editor (**Settings > Open Logs Folder**), and include the version from **Help > About**.
-
-Feature requests are welcome too. Open an issue describing what you'd like the editor to do and why it would help.
 
 
 ## Building from source

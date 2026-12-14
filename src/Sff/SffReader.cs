@@ -49,6 +49,11 @@ public static class SffReader
         if ((long)h.SprOffset + (long)h.SprCount * SpriteNodeSize > b.Length && h.SprCount > 0)
             throw new InvalidDataException($"the sprite table ({h.SprCount} nodes) runs past the end of the file");
         var f = new SffFile { Version = h.Version, CompatVersion = h.Compat };
+        // Bytes 76-511 hold no data; stop early if a table starts inside them
+        uint textEnd = HeaderSize;
+        if (h.SprCount > 0) textEnd = Math.Clamp(h.SprOffset, 76u, textEnd);
+        if (h.PalCount > 0) textEnd = Math.Clamp(h.PalOffset, 76u, textEnd);
+        f.HeaderTextOnLoad = HeaderText.Read(b.AsSpan(76, (int)textEnd - 76));
         ReadPalettes(f, b, h);
         var links = ReadSprites(f, b, h, keepTrueColorPalettes);
         ResolveLinks(f, links);
@@ -205,7 +210,16 @@ public static class SffReader
                 s.DecodeError = "sprite data lies past the end of the file";
                 continue;
             }
-            s.SourceData = b.AsSpan((int)start, (int)dataLen).ToArray();
+            var data = b.AsSpan((int)start, (int)dataLen).ToArray();
+            s.SourceData = data;
+            // SprMaker writes width x height here and MUGEN reserves that much memory, so a wrong value is corrected and the editor warns
+            uint npix = (uint)(s.Width * s.Height);
+            if (s.SrcFormat is SpriteFormat.Rle8 or SpriteFormat.Rle5 or SpriteFormat.Lz5
+                && data.Length >= 4 && npix > 0 && BinaryPrimitives.ReadUInt32LittleEndian(data) != npix)
+            {
+                BinaryPrimitives.WriteUInt32LittleEndian(data, npix);
+                f.WrongSizeOnLoad.Add(s);
+            }
             jobs.Add(s);
         }
 

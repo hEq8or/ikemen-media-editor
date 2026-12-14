@@ -8,7 +8,7 @@
 
   <DockPanel>
 
-    <Menu x:Name="MainMenu" DockPanel.Dock="Top" Background="{DynamicResource ThemeChromeBg}" Height="{DynamicResource UiMenuBarHeight}">
+    <Menu x:Name="MainMenu" DockPanel.Dock="Top" Background="{DynamicResource ThemeChromeBg}">
       <MenuItem Header="_File">
         <MenuItem Header="_Open .def…" x:Name="OpenDefItem" Click="OnOpenDef"
                   ToolTip.Tip="Opens a character, stage, common FX, screenpack, lifebar or storyboard .def with the files it points to" />
@@ -84,7 +84,7 @@
 
       </MenuItem>
 
-      <MenuItem Header="Pa_lettes" SubmenuOpened="OnPalettesMenuOpened">
+      <MenuItem Header="_Palettes" SubmenuOpened="OnPalettesMenuOpened">
         <MenuItem Header="_Import…" x:Name="ImportPaletteItem" Click="OnImportPaletteFiles" />
         <MenuItem Header="_Add to SFF…" x:Name="AddPaletteToSffMenuItem" Click="OnAddPaletteToSff" />
         <MenuItem Header="_Create From Images…" Click="OnCreatePaletteFromImages"
@@ -135,7 +135,7 @@
                   ToolTip.Tip="Lowers every sound above the chosen rate" />
       </MenuItem>
 
-      <MenuItem Header="_Settings">
+      <MenuItem Header="Se_ttings">
         <MenuItem Header="_Preferences…" Click="OnPreferences" />
         <MenuItem Header="_Suggested Action Names" Click="OnEditActionNames" />
         <MenuItem Header="_Open Settings File" Click="OnOpenSettingsFile" />
@@ -145,6 +145,7 @@
       </MenuItem>
 
       <MenuItem Header="_Help">
+        <MenuItem Header="User _Guide" Click="OnUserGuide" />
         <MenuItem Header="Keyboard _Shortcuts" Click="OnShortcuts" />
         <MenuItem Header="Check for _Updates" Click="OnCheckForUpdates" />
         <MenuItem Header="_About" Click="OnAbout" />
@@ -269,11 +270,11 @@
       <TabItem x:Name="SpritesTab" Header="Sprites">
         <Grid x:Name="SpritesGrid">
           <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="300" />
+            <ColumnDefinition Width="342" />
             <ColumnDefinition Width="{DynamicResource PanelSeparatorTrack}" />
             <ColumnDefinition Width="*" />
             <ColumnDefinition Width="{DynamicResource PanelSeparatorTrack}" />
-            <ColumnDefinition Width="300" />
+            <ColumnDefinition Width="286" />
           </Grid.ColumnDefinitions>
 
           <!-- ClipToBounds: the table header is a Grid of Auto columns holding Borders with
@@ -842,7 +843,7 @@
       <TabItem x:Name="PalettesTab" Header="Palettes">
         <Grid x:Name="PalettesGrid">
           <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="220" />
+            <ColumnDefinition Width="265" />
             <ColumnDefinition Width="{DynamicResource PanelSeparatorTrack}" />
             <ColumnDefinition Width="*" />
             <ColumnDefinition Width="{DynamicResource PanelSeparatorTrack}" />
@@ -1268,11 +1269,11 @@
       <TabItem x:Name="AnimationsTab" Header="Animations">
         <Grid x:Name="AnimationsGrid">
           <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="250" />
+            <ColumnDefinition Width="233" />
             <ColumnDefinition Width="{DynamicResource PanelSeparatorTrack}" />
             <ColumnDefinition Width="*" />
             <ColumnDefinition Width="{DynamicResource PanelSeparatorTrack}" />
-            <ColumnDefinition Width="480" />
+            <ColumnDefinition Width="440" />
           </Grid.ColumnDefinitions>
           <Grid.RowDefinitions>
             <RowDefinition Height="*" />
@@ -1875,7 +1876,7 @@
       <TabItem x:Name="SoundsTab" Header="Sounds">
         <Grid x:Name="SoundsGrid">
           <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="280" />
+            <ColumnDefinition Width="267" />
             <ColumnDefinition Width="{DynamicResource PanelSeparatorTrack}" />
             <ColumnDefinition Width="*" />
           </Grid.ColumnDefinitions>

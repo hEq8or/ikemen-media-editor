@@ -2,7 +2,10 @@
 
 Read this before working in the repo. Feature behavior and implementation
 notes live in `agents/features.md`; UI conventions in `agents/ui.md`; read the relevant sections before changes
-and keep them current. Open, unchecked work is in `agents/todo.md`.
+and keep them current. Open, unchecked work is in `agents/todo.md`. How a pull request is
+applied is in `agents/prs.md`. User documentation lives in `docs/`,
+indexed by `docs/README.md`; when a change alters what a user sees or does (menus, labels, shortcuts,
+defaults, file locations, behavior), update the affected page in the same change.
 
 ## Rules
 
@@ -30,7 +33,8 @@ and keep them current. Open, unchecked work is in `agents/todo.md`.
   Exception: harmless changes nearly every old file has (AIR box corners rewritten
   top-left first, CRLF to LF, the SFF v1 palette type byte no engine reads) go in the
   Media Health Report only, not the save popups. So does a v2 sprite depth rewritten to
-  match its palette: mismatched depths are known only from an old editor bug.
+  match its palette: mismatched depths are known only from an old editor bug. So does
+  another tool's header text replaced by the editor's tag (space no engine reads).
 - The original tools are the reference: SprMaker 0.97 and 2.01 (disassembly in `working/`),
   MUGEN (mugen-unleashed) and Ikemen GO source (see Reference notes). When they answer a format
   or behavior question, follow them: don't invent rules, don't show data differently from how
@@ -199,6 +203,17 @@ don't drop it to chase the new request.
 ## Test checklists
 
 What belongs in `agents/todo.md` and what not to write there is stated at the top of that file.
+
+## Gotchas: framework workarounds
+
+Code that depends on how Avalonia behaves inside, not on its documented API. After an
+Avalonia upgrade, recheck each entry in the app. Add one when a workaround relies on such
+behavior; remove it once the workaround is gone.
+
+- **Bare Alt** (`MainWindow.Shortcuts.cs`, features.md Bare Alt tap): swallowing bare Alt
+  assumes Avalonia's access-key handler reads Alt+letter from the letter's modifiers. Check
+  that Alt+F/Alt+P open their menus, a bare tap does nothing, underlines show only while Alt
+  is held, and Alt+Tab or Alt+Up/Down leave none behind.
 
 ## Reference notes
 
